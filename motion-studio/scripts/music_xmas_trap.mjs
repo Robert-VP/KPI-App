@@ -25,13 +25,15 @@ function hat(t0, v) { const f = svf(); voice(t0, 0.05, (t) => { f.run(noise(), 9
 function pad(t0, notes, len, g = 1) { notes.forEach((m) => [-7, 7].forEach((c, j) => { let p = rnd(); const fq = mtof(m) * 2 ** (c / 1200), f = svf(); voice(t0, len + 0.5, (t) => { p += fq / SR; p -= Math.floor(p); f.run(2 * p - 1, 1100, 0.7); return f.lp * Math.min(1, t / 0.3) * (t > len ? Math.max(0, 1 - (t - len) / 0.5) : 1) * g; }, [out(MUS, j ? 0.6 : -0.6, 0.03), out(REV, 0, 0.03)]); })); }
 function crash(t0, g = 1) { const f = svf(); voice(t0, 2, (t) => { f.run(noise(), 5000, 0.6); return f.hp * Math.exp(-t * 2) * Math.min(1, t * 600); }, [out(DRY, 0.3, 0.16 * g), out(REV, -0.3, 0.1 * g)]); }
 /* Klingelton bis zum Annehmen (eigene Melodie) */
-for (let t0 = 0.3; t0 < M.drop - 0.2; t0 += beat * 2) [76, 79, 84, 79, 83, 81].forEach((m, i) => { if (t0 + i * step * 1.33 < M.drop - 0.15) marimba(t0 + i * step * 1.33, m, 0.9); });
+const ringtone = (a, b) => { for (let t0 = a; t0 < b - 0.2; t0 += beat * 2) [76, 79, 84, 79, 83, 81].forEach((m, i) => { if (t0 + i * step * 1.33 < b - 0.15) marimba(t0 + i * step * 1.33, m, 0.9); }); };
+ringtone(0.3, M.drop); if (M.ring2) ringtone(M.ring2 + 0.35, M.cont);   // Teil 2: das Handy klingelt erneut (Osterhase)
 /* Beat und Jingle Bells (gemeinfrei) */
 const MEL = [[[0, 76, 1], [1, 76, 1], [2, 76, 2]], [[0, 76, 1], [1, 76, 1], [2, 76, 2]], [[0, 76, 1], [1, 79, 1], [2, 72, 1.5], [3.5, 74, 0.5]], [[0, 76, 4]],
   [[0, 77, 1], [1, 77, 1], [2, 77, 1.5], [3.5, 77, 0.5]], [[0, 77, 1], [1, 76, 1], [2, 76, 1], [3, 76, 0.5], [3.5, 76, 0.5]], [[0, 79, 1], [1, 79, 1], [2, 77, 1], [3, 74, 1]], [[0, 72, 4]]];
 const ROOT = [36, 36, 36, 36, 41, 36, 43, 36], CH = { 36: [60, 64, 67], 41: [60, 65, 69], 43: [59, 62, 67] };
 const stopAt = M.stamp - beat;   // kurzer Stopp vor dem Stempel
-for (let b = 0, t0 = M.drop; t0 < M.end - 1e-6; b++, t0 += BAR) {
+const beatEnd = M.ring2 || M.end;
+for (let b = 0, t0 = M.drop; t0 < beatEnd - 1e-6; b++, t0 += BAR) {
   const r = ROOT[b % 8]; pad(t0, CH[r], BAR * 0.95, 1);
   for (const [q, m, l] of MEL[b % 8]) if (t0 + q * beat < stopAt || t0 + q * beat >= M.stamp) glock(t0 + q * beat, m + 12, 0.9);
   if (t0 + BAR <= stopAt + 1e-6 || t0 >= M.stamp - 1e-6) {
