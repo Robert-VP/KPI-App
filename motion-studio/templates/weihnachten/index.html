@@ -281,56 +281,72 @@ function drawQR() {
 const X = { snow: 11.0, stamp: 12.75, clear: 13.5, tree: 13.6, star: 16.5, greet: 17.4 };
 const gFs = Math.round(Math.min(W * 0.088, (W - 2 * M) / 9.2)), greetH = gFs * 1.15 + gFs * 1.12 + gFs * 0.36 * 4.4;   // Platz für den Gruß unter dem Baum
 const treeTop = Math.round(Math.max(logoBottom + H * 0.02, H * 0.15)), treeBot = Math.round(footTop - H * 0.035 - greetH - H * 0.045), treeH = treeBot - treeTop, treeW = Math.min(W * 0.62, treeH * 0.95);
-{ // Zielplätze im Baum: dasselbe Dreiecksraster wie das Motiv, innerhalb eines großen Dreiecks
-  const cell = Math.max(12, Math.round(W / 42)), colStep = cell * 0.5, rowStep = cell * 0.866, cells = [];
-  for (let r = 0; treeTop + r * rowStep < treeBot; r++) { const y = treeTop + r * rowStep + rowStep * 0.5, half = treeW / 2 * ((y - treeTop) / treeH);
-    for (let x = W / 2 - half; x <= W / 2 + half; x += colStep) cells.push({ x, y, up: (r + Math.round((x - W / 2) / colStep)) % 2 === 0 }); }
-  const order = TRI.map((p, i) => [hash(i * 1.37 + 0.5), p]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-  const keep = cells.map((cc, i) => [hash(i * 2.71 + 3.1), cc]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, order.length);
-  keep.sort((a, b) => a.y - b.y).forEach((cc, i) => { const p = order[i]; p.target = cc; p.delay = (1 - (cc.y - treeTop) / treeH) * 0.25 + hash(i * 0.91) * 1.1;   // von oben nach unten, gestreut
-    const h = hash(i * 5.3); if (h < 0.07) p.tcol = CI.gold; else if (h < 0.10) p.tcol = CI.crimson; else if (h < 0.12) p.tcol = CI.gruen; });
+/* ---------- 3D: Perspektive, Kegel-Baum, Kartenklappe, Schnee in Tiefenebenen ---------- */
+const D3 = W * 1.7, TCY = (treeTop + treeBot) / 2, TR = treeW / 2;
+const proj = (x, y, z) => { const f = D3 / (D3 + z); return [W / 2 + x * f, TCY + (y - TCY) * f, f]; };
+{ // Zielplätze auf einem Kegel (goldener Winkel, flächengleich verteilt); Reihenfolge der Flüge gestreut
+  const order = TRI.map((p, i) => [hash(i * 1.37 + 0.5), p]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), n = order.length;
+  order.forEach((p, i) => { const h = Math.sqrt((i + 0.5) / n); p.cone = { h, th: i * 2.399963 }; p.delay = (1 - h) * 0.35 + hash(i * 0.91) * 1.0; p.swirl = hash(i * 3.7) * 6.28;
+    const c = hash(i * 5.3); if (c < 0.08) p.tcol = CI.gold; else if (c < 0.11) p.tcol = CI.crimson; else if (c < 0.13) p.tcol = CI.gruen; });
 }
+const cellMin = Math.max(12, Math.round(W / 42)) * 0.95;
+function triPath(x, y, size, up, rot = 0) { const hw = size * 0.5, hh = size * 0.866 * 0.5; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); if (up) { ctx.moveTo(0, -hh); ctx.lineTo(-hw, hh); ctx.lineTo(hw, hh); } else { ctx.moveTo(0, hh); ctx.lineTo(-hw, -hh); ctx.lineTo(hw, -hh); } ctx.closePath(); ctx.restore(); }
+const treeAng = () => (t - X.tree) * 0.55 + 1.6 * (1 - Math.exp(-(t - X.tree) * 0.9));   // dreht sich, am Anfang schneller
 function drawTree() {
-  if (t < X.tree - 0.01) return false;
+  if (t < X.tree - 0.01) return false; const ang = treeAng(), items = [];
   for (const p of TRI) {
-    if (!p.target) { const a = p.alpha * (1 - clamp((t - X.tree) / 0.6)); if (a <= 0) continue; ctx.globalAlpha = a; triPath(p.x, p.y, p.size, p.up); ctx.fillStyle = p.col; ctx.fill(); continue; }
-    const s = spring(t - (X.tree + p.delay), 70, 13), u = clamp(s), x = lerp(p.x, p.target.x, s), y = lerp(p.y, p.target.y, s) - Math.sin(Math.PI * u) * H * 0.08;
-    const tw = t > X.star ? 0.12 * Math.max(0, Math.sin((t - X.star) * 4 + hash(p.x) * 6.28)) : 0, col = u > 0.5 && p.tcol ? p.tcol : p.col;
-    ctx.globalAlpha = clamp(lerp(p.alpha, 0.9, u) + tw, 0, 1); triPath(x, y, lerp(p.size, Math.max(cellMin, p.size), u), u > 0.5 ? p.target.up : p.up); ctx.fillStyle = col; ctx.fill();
+    const s = spring(t - (X.tree + p.delay), 55, 11), u = clamp(s), th = p.cone.th + ang + (1 - u) * 2.5;   // spiralt beim Anflug ein
+    const tx = p.cone.h * TR * Math.cos(th), ty = treeTop + p.cone.h * treeH, tz = p.cone.h * TR * Math.sin(th);
+    const arc = Math.sin(Math.PI * u), x = lerp(p.x - W / 2, tx, s) + arc * Math.cos(p.swirl) * W * 0.25, y = lerp(p.y, ty, s) - arc * H * 0.06, z = lerp(0, tz, s) - arc * W * 0.55;
+    const [sx, sy, f] = proj(x, y, z), face = p.cone.h > 0.02 ? clamp(0.5 - 0.5 * (tz / (p.cone.h * TR))) : 1;
+    const tw = t > X.star ? 0.15 * Math.max(0, Math.sin((t - X.star) * 4 + p.swirl)) : 0, col = u > 0.5 && p.tcol ? p.tcol : p.col;
+    items.push({ z, sx, sy, size: lerp(p.size, cellMin, u) * f, up: p.up, rot: (1 - u) * p.swirl * 2, col, a: clamp(lerp(p.alpha, 0.35 + 0.6 * face, u) + tw * face, 0, 1) });
   }
-  const tk = spring(t - (X.tree + 1.2), 120, 16); if (tk > 0) { ctx.globalAlpha = 1; ctx.fillStyle = CI.navy; const tw2 = treeW * 0.09, th2 = H * 0.04 * clamp(tk); rr(W / 2 - tw2 / 2, treeBot, tw2, th2, 3); ctx.fill(); }
+  const tk = spring(t - (X.tree + 1.2), 120, 16); if (tk > 0) { const [bx, by, f] = proj(0, treeBot, 0); ctx.fillStyle = CI.navy; const tw2 = treeW * 0.09 * f, th2 = H * 0.04 * clamp(tk); rr(bx - tw2 / 2, by, tw2, th2, 3); ctx.fill(); }
+  items.sort((a, b) => b.z - a.z); for (const it of items) { ctx.globalAlpha = it.a; triPath(it.sx, it.sy, it.size, it.up, it.rot); ctx.fillStyle = it.col; ctx.fill(); }
   ctx.globalAlpha = 1; return true;
 }
-const cellMin = Math.max(12, Math.round(W / 42)) * 0.78;
-function triPath(x, y, size, up) { const hw = size * 0.5, hh = size * 0.866 * 0.5; ctx.beginPath(); if (up) { ctx.moveTo(x, y - hh); ctx.lineTo(x - hw, y + hh); ctx.lineTo(x + hw, y + hh); } else { ctx.moveTo(x, y + hh); ctx.lineTo(x - hw, y - hh); ctx.lineTo(x + hw, y - hh); } ctx.closePath(); }
 function drawStar() {
-  const s = spring(t - X.star, 200, 12); if (s <= 0) return; const r = W * 0.055 * s, cx = W / 2, cy = treeTop - r * 0.15;
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate((1 - Math.min(1, s)) * -1.2 + Math.sin(t * 1.5) * 0.04);
-  const ray = clamp((t - X.star) / 0.9); if (ray < 1) { ctx.strokeStyle = CI.gold; ctx.lineWidth = Math.max(2, W * 0.004); ctx.globalAlpha = 1 - ray; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * (1.1 + ray), Math.sin(a) * r * (1.1 + ray)); ctx.lineTo(Math.cos(a) * r * (1.5 + ray * 1.6), Math.sin(a) * r * (1.5 + ray * 1.6)); ctx.stroke(); } ctx.globalAlpha = 1; }
-  ctx.fillStyle = CI.gold; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } ctx.closePath(); ctx.fill(); ctx.restore();
+  const s = spring(t - X.star, 200, 12); if (s <= 0) return; const [cx, cy0] = proj(0, treeTop, 0), r = W * 0.06 * s, cy = cy0 - r * 0.2, spin = Math.exp(-(t - X.star) * 2.2) * 12;
+  ctx.save(); ctx.translate(cx, cy); const ray = clamp((t - X.star - 0.2) / 0.9);
+  if (ray > 0 && ray < 1) { ctx.strokeStyle = CI.gold; ctx.lineWidth = Math.max(2, W * 0.004); ctx.globalAlpha = 1 - ray; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * (1.1 + ray), Math.sin(a) * r * (1.1 + ray)); ctx.lineTo(Math.cos(a) * r * (1.5 + ray * 1.8), Math.sin(a) * r * (1.5 + ray * 1.8)); ctx.stroke(); } ctx.globalAlpha = 1; }
+  ctx.scale(Math.cos(spin) || 0.001, 1);   // dreht sich um die Hochachse und kommt zur Ruhe
+  ctx.fillStyle = Math.cos(spin) < 0 ? '#C9A42E' : CI.gold; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r2 = i % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); } ctx.closePath(); ctx.fill(); ctx.restore();
 }
-function drawSnow() {
+function drawSnow(front) {   // Flocken in Tiefenebenen: vorne groß, schnell, unscharf
   if (t < X.snow) return; const a = clamp((t - X.snow) / 1.0);
-  for (let i = 0; i < 90; i++) { const sp2 = H * (0.05 + hash(i * 3.3) * 0.07), y = ((t - X.snow) * sp2 + hash(i * 7.1) * H * 1.2) % (H * 1.1) - H * 0.05, x = hash(i * 1.7) * W + Math.sin(t * (0.6 + hash(i) * 0.8) + i) * W * 0.02;
-    if (y > footTop) continue; ctx.globalAlpha = a * (0.45 + 0.4 * hash(i * 9.9)); ctx.fillStyle = i % 5 ? '#C9D6E3' : '#B9CFE2'; ctx.beginPath(); ctx.arc(x, y, Math.max(1.5, W * (0.0025 + hash(i * 4.4) * 0.003)), 0, Math.PI * 2); ctx.fill(); }
+  for (let i = 0; i < 130; i++) { const z = 0.35 + hash(i * 2.9) * 1.6; if ((z < 0.6) !== front) continue; const sp2 = H * 0.09 / z, y = ((t - X.snow) * sp2 + hash(i * 7.1) * H * 1.2) % (H * 1.15) - H * 0.08, x = hash(i * 1.7) * W + Math.sin(t * (0.6 + hash(i) * 0.8) + i) * W * 0.03 / z;
+    if (y > footTop && !front) continue; const r = W * 0.0042 / z; ctx.globalAlpha = a * (front ? 0.55 : 0.35 + 0.4 / z);
+    if (front) { const g = ctx.createRadialGradient(x, y, 0, x, y, r * 1.6); g.addColorStop(0, 'rgba(201,214,227,0.9)'); g.addColorStop(1, 'rgba(201,214,227,0)'); ctx.fillStyle = g; ctx.fillRect(x - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2); }
+    else { ctx.fillStyle = i % 5 ? '#C9D6E3' : '#B9CFE2'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); } }
   ctx.globalAlpha = 1;
 }
-function drawStamp(k) {
-  const s = spring(t - X.stamp, 260, 16); if (s <= 0) return; const sc = 2.2 - 1.2 * Math.min(1.15, s), fs = Math.round(W * 0.085), txt = 'BESETZT';
-  ctx.save(); ctx.globalAlpha = clamp(s * 3) * k; ctx.translate(W * 0.6, yStart + titleS * 2.35); ctx.rotate(-0.12); ctx.scale(sc, sc);
+function drawStamp() {
+  const s = spring(t - X.stamp, 260, 16); if (s <= 0) return; const sc = 2.4 - 1.4 * Math.min(1.15, s), fs = Math.round(W * 0.085), txt = 'BESETZT';
+  ctx.save(); ctx.globalAlpha = clamp(s * 3); ctx.translate(W * 0.6, yStart + titleS * 2.35); ctx.rotate(-0.12 - (1 - Math.min(1, s)) * 0.5); ctx.scale(sc, sc);
   ctx.font = `800 ${fs}px ${FF}`; ctx.letterSpacing = `${fs * 0.08}px`; const tw = ctx.measureText(txt).width, pw = tw + fs * 1.6, ph = fs * 1.55;
   ctx.strokeStyle = CI.gold; ctx.lineWidth = fs * 0.11; rr(-pw / 2, -ph / 2, pw, ph, fs * 0.25); ctx.stroke(); ctx.lineWidth = fs * 0.04; rr(-pw / 2 + fs * 0.16, -ph / 2 + fs * 0.16, pw - fs * 0.32, ph - fs * 0.32, fs * 0.16); ctx.stroke();
   ctx.fillStyle = CI.gold; ctx.textAlign = 'center'; ctx.fillText(txt, fs * 0.25, fs * 0.36); ctx.letterSpacing = '0px';
-  ctx.lineWidth = fs * 0.12; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-pw / 2 + fs * 0.42, fs * 0.0); ctx.lineTo(-pw / 2 + fs * 0.62, fs * 0.2); ctx.lineTo(-pw / 2 + fs * 0.98, -fs * 0.22); ctx.stroke();
+  ctx.lineWidth = fs * 0.12; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-pw / 2 + fs * 0.42, 0); ctx.lineTo(-pw / 2 + fs * 0.62, fs * 0.2); ctx.lineTo(-pw / 2 + fs * 0.98, -fs * 0.22); ctx.stroke();
   ctx.restore(); ctx.textAlign = 'left';
 }
-function drawGreeting() {
+function flipCard(img, a, alpha) {   // Ebene als Karte in 3D um die Hochachse wegklappen (in Streifen perspektivisch verzerrt)
+  const n = 60, sw = W / n, cx = W * 0.15, cy = H * 0.5; ctx.save(); ctx.globalAlpha = alpha;
+  for (let i = 0; i < n; i++) { const X0 = i * sw - cx, X1 = X0 + sw, z0 = X0 * Math.sin(a), z1 = X1 * Math.sin(a), f0 = D3 / (D3 + z0), f1 = D3 / (D3 + z1);
+    const sx0 = cx + X0 * Math.cos(a) * f0, sx1 = cx + X1 * Math.cos(a) * f1, fm = (f0 + f1) / 2; if (sx1 - sx0 < 0.3) continue;
+    ctx.drawImage(img, i * sw, 0, sw, H, sx0, cy - cy * fm, sx1 - sx0 + 0.6, H * fm); }
+  ctx.restore();
+}
+function drawGreeting() {   // Buchstaben klappen auf, die Jahreszahl springt von 2026 auf 2027
   if (t < X.greet - 0.01) return; const fs = gFs, y0 = treeBot + H * 0.045 + fs * 1.15;
-  const lines = [['Frohe Weihnachten', 0], ['und ein starkes 2027', 1]];
-  lines.forEach(([str, i]) => { const s = springType(t - (X.greet + i * 0.35), 110); if (s <= 0) return; const yy = y0 + i * fs * 1.12; ctx.save(); ctx.beginPath(); ctx.rect(0, yy - fs * 1.05, W, fs * 1.35); ctx.clip(); ctx.translate(0, (1 - s) * fs * 1.1);
-    ctx.font = `800 ${fs}px ${FF}`; ctx.textAlign = 'center'; const w = ctx.measureText(str).width; if (i) { const g = ctx.createLinearGradient(W / 2 - w / 2, 0, W / 2 + w / 2, 0); g.addColorStop(0, CI.navy); g.addColorStop(1, CI.steel); ctx.fillStyle = g; } else ctx.fillStyle = CI.ink;
-    ctx.fillText(str, W / 2, yy); ctx.restore();
-    if (i) { const d = spring(t - (X.greet + 0.9), 320, 18); if (d > 0) { ctx.save(); ctx.font = `800 ${fs}px ${FF}`; const w2 = ctx.measureText(str).width; ctx.translate(W / 2 + w2 / 2 + fs * 0.12, yy - fs * 0.08); ctx.scale(Math.max(0.001, d), Math.max(0.001, d)); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(0, 0, fs * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } } });
+  [['Frohe Weihnachten', 0], ['und ein starkes 2027', 1]].forEach(([str, li]) => { ctx.font = `800 ${fs}px ${FF}`; const w = ctx.measureText(str).width, x0 = W / 2 - w / 2, yy = y0 + li * fs * 1.12;
+    const g = ctx.createLinearGradient(x0, 0, x0 + w, 0); g.addColorStop(0, CI.navy); g.addColorStop(1, CI.steel);
+    let x = x0; [...str].forEach((ch, i) => { const cw = ctx.measureText(ch).width, s = spring(t - (X.greet + li * 0.35 + i * 0.025), 220, 16); if (s > 0) {
+      let c2 = ch, sy = clamp(s, 0, 1.2); const last = li === 1 && i === str.length - 1;
+      if (last) { const fl = clamp((t - (X.greet + 1.5)) / 0.35); c2 = fl < 0.5 ? '6' : '7'; sy *= Math.abs(Math.cos(fl * Math.PI)) || 0.001; }
+      ctx.save(); ctx.translate(x + cw / 2, yy - fs * 0.36); ctx.scale(1, sy); ctx.fillStyle = li ? g : CI.ink; ctx.textAlign = 'center'; ctx.setTransform(ctx.getTransform()); ctx.fillText(c2, 0, fs * 0.36); ctx.restore(); }
+      x += cw; });
+    if (li) { const d = spring(t - (X.greet + 2.0), 320, 18); if (d > 0) { ctx.save(); ctx.translate(x0 + w + fs * 0.12, yy - fs * 0.08); ctx.scale(Math.max(0.001, d), Math.max(0.001, d)); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(0, 0, fs * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } } });
   const ss = springType(t - (X.greet + 1.2), 120); if (ss > 0) { const fs2 = Math.round(fs * 0.36); ctx.save(); ctx.globalAlpha = ss; ctx.font = `400 ${fs2}px ${FF}`; ctx.fillStyle = CI.grau; ctx.textAlign = 'center';
     ['Wir finden die Richtigen – sogar am Nordpol.', 'Ihr Team von Voß & Partner'].forEach((l, i) => ctx.fillText(l, W / 2, y0 + fs * 1.12 + fs2 * 2.4 + i * fs2 * 1.45 + (1 - ss) * fs2)); ctx.restore(); ctx.textAlign = 'left'; }
 }
@@ -338,11 +354,14 @@ const LAYER = document.createElement('canvas'); LAYER.width = W; LAYER.height = 
 window.seek = (tt) => {
   t = tt; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = CI.bg; ctx.fillRect(0, 0, W, H);
-  if (!drawTree()) drawMotiv(); drawSnow(); drawLogo(); drawFoot();
-  // Anzeige (Text, Job-Alarm, QR) auf eigener Ebene, damit sie als Ganzes wegräumen kann
-  const clr = clamp((t - X.clear) / 0.6), k = 1 - clr; if (k > 0) { ctx = lctx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1; drawText(); drawAlarm(); drawQR(); ctx = ctx0;
-    ctx.save(); ctx.globalAlpha = k; ctx.drawImage(LAYER, 0, -clr * H * 0.05); ctx.restore(); drawStamp(k); }
-  drawStar(); drawGreeting();
+  // Kamera: langsamer Schub in der Anzeige, Ruck beim Stempel
+  const shake = t > X.stamp ? Math.exp(-(t - X.stamp) * 9) * W * 0.012 : 0, push = 1 + 0.035 * clamp(t / X.clear);
+  ctx.translate(W / 2 + Math.sin(t * 83) * shake, H / 2 + Math.cos(t * 71) * shake); if (t < X.clear + 0.7) ctx.scale(push, push); ctx.translate(-W / 2, -H / 2);
+  drawSnow(false); if (!drawTree()) drawMotiv(); drawLogo(); drawFoot();
+  // Anzeige (Text, Job-Alarm, QR, Stempel) auf eigener Ebene; beim Wegräumen klappt sie als Karte nach hinten weg
+  const clr = clamp((t - X.clear) / 0.7); if (clr < 1) { const m = ctx.getTransform(); ctx = lctx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1; drawText(); drawAlarm(); drawQR(); drawStamp(); ctx = ctx0;
+    if (clr <= 0) ctx.drawImage(LAYER, 0, 0); else { const e = clr * clr; flipCard(LAYER, e * 1.75, 1 - clamp((clr - 0.6) / 0.4)); } }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); drawStar(); drawGreeting(); drawSnow(true);
 };
 window.seek(0);
 </script>
