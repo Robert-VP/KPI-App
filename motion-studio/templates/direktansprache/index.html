@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Echte Direktansprache</title>
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 400; src: url('../../assets/vp-tools/font/inter-400.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 600; src: url('../../assets/vp-tools/font/inter-600.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 700; src: url('../../assets/vp-tools/font/inter-700.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 800; src: url('../../assets/vp-tools/font/inter-800.ttf'); }
+  html, body { margin: 0; background: #F4F5F6; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import { clamp, lerp, spring, springType, hash } from '../../lib/motion.js';
+import { T, TXT, GRUENDE, PROS, CHECKS, DUR } from './timeline.mjs';
+
+/* ============================================================
+   Kundenvideo „Echte Direktansprache“ in der VP-CI (16:9 und 4:5): Einstieg → Wand mit allen Gründen
+   → die fünf wichtigsten erläutert → Kontakt. window.seek(t) ist eine reine Funktion der Zeit.
+   ============================================================ */
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const W = window.innerWidth, H = window.innerHeight; c.width = W; c.height = H;
+const U = Math.min(W, H) / 1080, LAND = W > H * 1.2, M = Math.round((LAND ? 140 : 90) * U), CW = W - 2 * M, FF = "'Inter', Arial, sans-serif";
+const CI = { bg: '#F4F5F6', ink: '#111418', navy: '#0F3556', steel: '#2E6FB2', gold: '#E8C33C', goldL: '#FBF3D6', grau: '#8A8F98', chip: '#E6EBF1', crimson: '#8B1A3C', gruen: '#2E7D32' };
+let t = 0;
+const sp = (t0, k = 170, d = 20) => spring(t - t0, k, d), st = (t0, k = 160) => springType(t - t0, k);
+const ease = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const logo = new Image(); logo.src = '../../assets/vp-tools/logo/logo-hell.png';
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, Math.max(0, w), Math.max(0, h), Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); }
+function text(s, x, y, w, px, col, align = 'left', ls = 0) { ctx.font = `${w} ${px}px ${FF}`; ctx.letterSpacing = `${ls}px`; ctx.fillStyle = col; ctx.textAlign = align; ctx.fillText(s, x, y); ctx.textAlign = 'left'; ctx.letterSpacing = '0px'; }
+function wrap(s, maxW, w, px) { ctx.font = `${w} ${px}px ${FF}`; const out = []; let line = ''; for (const wd of s.split(' ')) { const tt = line ? line + ' ' + wd : wd; if (ctx.measureText(tt).width > maxW && line) { out.push(line); line = wd; } else line = tt; } if (line) out.push(line); return out; }
+function eyebrow(s, x, y, t0, col = CI.navy) { const b = st(t0, 260); if (b <= 0) return; ctx.fillStyle = CI.gold; rr(x, y - 9 * U, 46 * U * b, 6 * U, 3 * U); ctx.fill(); const n = Math.floor(s.length * clamp((t - t0 - 0.12) / 0.5)); if (n > 0) text(s.slice(0, n), x + 62 * U, y, 800, 22 * U, col, 'left', 5.5 * U); }
+// Überschrift: Zeilen steigen maskiert auf, letzte Zeile in Marine→Stahl mit goldenem Punkt; out: 0…1 räumt nach oben weg
+function headline(str, x, y, px, maxW, t0, out = 0, dot = true, ink = CI.ink) {
+  const lines = wrap(str, maxW, 800, px); lines.forEach((l, i) => { const s = st(t0 + i * 0.12, 120); if (s <= 0) return; const yy = y + i * px * 1.12; ctx.save(); ctx.beginPath(); ctx.rect(0, yy - px * 1.05, W, px * 1.35); ctx.clip();
+    ctx.translate(0, (1 - s) * px * 1.1 - out * px * 1.3); const last = i === lines.length - 1; ctx.font = `800 ${px}px ${FF}`; ctx.letterSpacing = `${-1 * U}px`; const w = ctx.measureText(l).width;
+    if (last && lines.length > 1) { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, CI.navy); g.addColorStop(1, CI.steel); ctx.fillStyle = g; } else ctx.fillStyle = ink; ctx.fillText(l, x, yy); ctx.letterSpacing = '0px';
+    if (last && dot) { const d = sp(t0 + 0.5, 320, 18); if (d > 0) { ctx.save(); ctx.translate(x + w + px * 0.14, yy - px * 0.08); ctx.scale(Math.max(0.001, d), Math.max(0.001, d)); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(0, 0, px * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } }
+    ctx.restore(); }); return lines.length;
+}
+function person(x, y, s, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y - s * 0.36, s * 0.26, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.roundRect(x - s * 0.44, y - s * 0.02, s * 0.88, s * 0.52, [s * 0.44, s * 0.44, s * 0.1, s * 0.1]); ctx.fill(); }
+function phone(x, y, r, ring = true) { if (ring) for (let i = 0; i < 3; i++) { const u = (t * 1.1 + i / 3) % 1; ctx.strokeStyle = `rgba(232,195,60,${0.7 * (1 - u)})`; ctx.lineWidth = 5 * U; ctx.beginPath(); ctx.arc(x, y, r + u * r * 1.1, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.fillStyle = CI.navy; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); const s = r * 0.5, wob = ring ? Math.sin(t * 30) * 0.12 * (Math.sin(t * 4) > 0 ? 1 : 0) : 0;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(wob); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = s * 0.24; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, s * 0.35, s * 0.75, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); ctx.fillStyle = '#FFFFFF'; rr(-s * 0.85, -s * 0.15, s * 0.42, s * 0.36, s * 0.12); ctx.fill(); rr(s * 0.43, -s * 0.15, s * 0.42, s * 0.36, s * 0.12); ctx.fill(); ctx.restore(); }
+function msgCard(x, y, w, h, rot, a, i) { ctx.save(); ctx.globalAlpha = a; ctx.translate(x + w / 2, y + h / 2); ctx.rotate(rot); ctx.translate(-w / 2, -h / 2); ctx.shadowColor = 'rgba(15,53,86,0.12)'; ctx.shadowBlur = 20 * U; ctx.fillStyle = '#FFFFFF'; rr(0, 0, w, h, 18 * U); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#C9D2DC'; ctx.beginPath(); ctx.arc(h * 0.5, h * 0.5, h * 0.26, 0, Math.PI * 2); ctx.fill(); text('Neue Nachricht', h * 0.95, h * 0.42, 700, h * 0.2, CI.navy); ctx.fillStyle = '#DCE2E8'; rr(h * 0.95, h * 0.56, w * 0.5, h * 0.1, h * 0.05); ctx.fill();
+  ctx.fillStyle = CI.crimson; rr(w - h * 1.25, h * 0.3, h * 1.0, h * 0.36, h * 0.18); ctx.fill(); text('ungelesen', w - h * 0.75, h * 0.54, 700, h * 0.15, '#FFFFFF', 'center'); ctx.restore(); }
+// Dreiecksmotiv oben rechts (vereinfacht, deterministisch)
+const TRI = []; { const cell = W / (LAND ? 64 : 42), cs = cell * 0.5, rs = cell * 0.866; for (let r = 0; r < 26; r++) for (let k = -1; k < 140; k++) { const x = k * cs, y = r * rs + rs / 2, d = Math.hypot((x - W * 1.02) / (W * (LAND ? 0.42 : 0.7)), (y + H * 0.04) / (H * 0.24)); const f = 1 - d; if (f <= 0.02 || hash(r * 131 + k) > f * 2.2) continue;
+  const a = hash(r * 7 + k * 13); TRI.push({ x, y, s: cell * (0.5 + 0.4 * f), up: (r + k) % 2 === 0, col: a < 0.03 ? CI.gold : a < 0.05 ? CI.crimson : a < 0.07 ? CI.gruen : a < 0.5 ? '#8FB4D6' : '#4D6E8E', al: 0.25 + 0.55 * f, ph: hash(k * 3 + r) * 6.28 }); } }
+function motif() { const pulse = (t % 0.5) / 0.5; for (const p of TRI) { const hw = p.s / 2, hh = p.s * 0.433; ctx.globalAlpha = clamp(p.al * (0.88 + 0.12 * Math.sin(t * 3.14 + p.ph)) * (1 + 0.15 * Math.exp(-pulse * 6))); ctx.fillStyle = p.col; ctx.beginPath(); if (p.up) { ctx.moveTo(p.x, p.y - hh); ctx.lineTo(p.x - hw, p.y + hh); ctx.lineTo(p.x + hw, p.y + hh); } else { ctx.moveTo(p.x, p.y + hh); ctx.lineTo(p.x - hw, p.y - hh); ctx.lineTo(p.x + hw, p.y - hh); } ctx.fill(); } ctx.globalAlpha = 1; }
+function drawLogo() { if (!logo.naturalWidth) return; const lw = (LAND ? 150 : 170) * U, lh = lw * logo.naturalHeight / logo.naturalWidth; ctx.drawImage(logo, M * 0.55, M * 0.4, lw, lh); }
+const TOP = (LAND ? 300 : 330) * U;   // Inhalte beginnen unter Logo und Motiv
+
+/* ---------- Einstieg ---------- */
+function sceneHook() {
+  const hx = M, hy = TOP + 70 * U, px = (LAND ? 82 : 72) * U, colW = LAND ? W * 0.5 : CW;
+  eyebrow(TXT.eyebrow, hx, TOP, T.h1);
+  const o1 = ease((t - (T.h2 - 0.35)) / 0.35), o2 = ease((t - (T.h3 - 0.35)) / 0.35);
+  if (o1 < 1) headline(TXT.h1, hx, hy + px, px, colW, T.h1 + 0.3, o1);
+  if (t > T.h2 - 0.05 && o2 < 1) headline(TXT.h2, hx, hy + px, px, colW, T.h2, o2);
+  let n3 = 0; if (t > T.h3 - 0.05) n3 = headline(TXT.h3, hx, hy + px, px, colW, T.h3);
+  // Bildseite: Anzeige ohne Rücklauf → Stapel ungelesener Nachrichten → klingelndes Telefon
+  const vx = LAND ? W * 0.6 : M, vy = LAND ? TOP + 40 * U : H * 0.5, vw = LAND ? W * 0.32 : CW, vh = LAND ? H * 0.6 : H * 0.42;
+  const a1 = clamp(sp(T.h1 + 0.6, 150, 18) * 2) * (1 - o1); if (a1 > 0) { ctx.save(); ctx.globalAlpha = a1; const cw = vw * 0.8, ch = vh * 0.7, cx = vx + (vw - cw) / 2, cy = vy + (vh - ch) / 2;
+    ctx.shadowColor = 'rgba(15,53,86,0.12)'; ctx.shadowBlur = 30 * U; ctx.fillStyle = '#FFFFFF'; rr(cx, cy, cw, ch, 22 * U); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = CI.gold; rr(cx + cw * 0.1, cy + ch * 0.14, cw * 0.12, 6 * U, 3 * U); ctx.fill(); ctx.fillStyle = CI.navy; rr(cx + cw * 0.1, cy + ch * 0.22, cw * 0.62, ch * 0.08, 8 * U); ctx.fill(); ctx.fillStyle = '#DCE2E8'; [0.36, 0.44, 0.52].forEach((yy, i) => { rr(cx + cw * 0.1, cy + ch * yy, cw * (0.72 - i * 0.12), ch * 0.04, 4 * U); ctx.fill(); });
+    const pulse = 1 + 0.06 * Math.sin(t * 6); ctx.save(); ctx.translate(cx + cw * 0.5, cy + ch * 0.78); ctx.scale(pulse, pulse); ctx.fillStyle = CI.chip; rr(-cw * 0.36, -ch * 0.08, cw * 0.72, ch * 0.16, ch * 0.08); ctx.fill(); text('Passende Bewerbungen: 0', 0, ch * 0.025, 700, Math.min(30 * U, cw * 0.055), CI.grau, 'center'); ctx.restore(); ctx.restore(); }
+  if (t > T.h2 - 0.2) { const leave = ease((t - (T.h3 - 0.2)) / 0.6); for (let i = 0; i < 6; i++) { const s = sp(T.h2 + 0.15 + i * 0.18, 220, 16); if (s <= 0) continue; const w = vw * 0.86, h = vh * 0.15, x = vx + (vw - w) / 2 + (hash(i) - 0.5) * 30 * U + leave * (i % 2 ? 1 : -1) * W * 0.4, y = vy + vh * 0.1 + i * h * 0.62 - (1 - Math.min(1, s)) * 120 * U + leave * H * 0.3;
+      msgCard(x, y, w, h, (hash(i * 3) - 0.5) * 0.12 + leave * (i % 2 ? 0.5 : -0.5), clamp(s * 3) * (1 - leave), i); } }
+  const ps = sp(T.h3 + 0.2, 200, 14); if (ps > 0) { const r = Math.min(vw, vh) * 0.2 * Math.min(1.1, ps); phone(vx + vw / 2, vy + vh * 0.45, r); }
+  if (t > T.sub3) { const by = hy + px + n3 * px * 1.12 + 40 * U; TXT.sub3.forEach((l, i) => wrap(l, colW, 400, 32 * U).forEach((ll, j) => { const s = st(T.sub3 + i * 0.25, 140); if (s <= 0) return; ctx.save(); ctx.globalAlpha = s; text(ll, hx, by + (i * 1.6 + j) * 44 * U + (1 - s) * 20 * U, i ? 400 : 700, 32 * U, i ? CI.grau : CI.navy); ctx.restore(); }));
+    const gs = sp(T.sub3 + 1.4, 200, 18); if (gs > 0) { ctx.save(); ctx.globalAlpha = clamp(gs * 2); ctx.font = `700 ${30 * U}px ${FF}`; const gw = ctx.measureText(TXT.goal).width + 60 * U, gy = by + 4 * 44 * U; ctx.fillStyle = CI.goldL; rr(hx, gy - 40 * U, Math.min(gw, colW + 60 * U) * Math.min(1, gs), 60 * U, 30 * U); ctx.fill(); ctx.beginPath(); ctx.fillStyle = CI.gold; ctx.arc(hx + 28 * U, gy - 10 * U, 9 * U, 0, Math.PI * 2); ctx.fill();
+      wrap(TXT.goal, colW, 700, 30 * U).slice(0, 1).forEach((l) => text(l, hx + 50 * U, gy, 700, 30 * U, CI.navy)); ctx.restore(); } }
+}
+/* ---------- Wand mit allen Gründen ---------- */
+const N = GRUENDE.length; let CHIPS;
+const makeChips = () => {   // Chip-Größe so wählen, dass alle Gründe unter die Überschrift passen (nach dem Laden der Schrift messen)
+  const hpx = (LAND ? 74 : 64) * U, avail = H - (TOP + 20 * U + 40 * U + hpx + 2 * hpx * 1.1 + 40 * U) - 50 * U;
+  for (let px = (LAND ? 25 : 27) * U; ; px -= 0.5 * U) { const padX = px * 0.88, h = px * 1.95, gap = px * 0.48, out = []; let x = M, row = 0; ctx.font = `600 ${px}px ${FF}`;
+    GRUENDE.forEach((g, i) => { const label = g.replace(/^\*/, ''), w = ctx.measureText(label).width + padX * 2; if (x + w > W - M) { x = M; row++; } out.push({ label, star: g.startsWith('*'), x, row, w, i }); x += w + gap; });
+    if ((row + 1) * (h + gap) <= avail || px < 14 * U) return { list: out, h, gap, px, rows: row + 1 }; }
+};
+function sceneList() {
+  const hy = TOP + 20 * U, px = (LAND ? 74 : 64) * U; const fade = 1 - ease((t - (T.pros[0] - 0.4)) / 0.4);
+  ctx.save(); ctx.globalAlpha = fade; eyebrow(TXT.eyebrow, M, hy, T.list);
+  const n = Math.min(N, Math.floor(clamp((t - T.list - 0.6) / (0.16 * N)) * N + (t > T.list + 0.6 ? 1 : 0))); const cnt = String(Math.max(0, n));
+  const hs = st(T.list + 0.2, 120); if (hs > 0) { ctx.save(); ctx.globalAlpha *= hs; ctx.font = `800 ${px}px ${FF}`; const cw2 = ctx.measureText('00 ').width; ctx.fillStyle = CI.gold; ctx.fillText(cnt, M, hy + 40 * U + px); ctx.fillStyle = CI.ink; wrap(TXT.listHead, CW - cw2, 800, px).forEach((l, i) => ctx.fillText(l, M + cw2, hy + 40 * U + px + i * px * 1.1)); ctx.restore(); }
+  const lines = wrap(TXT.listHead, CW - 100 * U, 800, px).length, y0 = hy + 40 * U + px + lines * px * 1.1 + 40 * U, hl = st(T.listHL, 140);
+  for (const ch of CHIPS.list) { const s = sp(T.list + 0.6 + ch.i * 0.16, 260, 16); if (s <= 0) continue; const y = y0 + ch.row * (CHIPS.h + CHIPS.gap);
+    ctx.save(); ctx.translate(ch.x + ch.w / 2, y + CHIPS.h / 2); const k = (0.6 + 0.4 * Math.min(1.1, s)) * (ch.star ? 1 + 0.06 * hl : 1); ctx.scale(k, k); ctx.globalAlpha *= clamp(s * 2.5) * (ch.star ? 1 : 1 - 0.55 * hl);
+    ctx.fillStyle = ch.star ? lerpCol(CI.chip, CI.goldL, hl) : CI.chip; rr(-ch.w / 2, -CHIPS.h / 2, ch.w, CHIPS.h, CHIPS.h / 2); ctx.fill(); if (ch.star && hl > 0) { ctx.strokeStyle = CI.gold; ctx.lineWidth = 3 * U * hl; ctx.stroke(); }
+    text(ch.label, 0, CHIPS.px * 0.36, 600, CHIPS.px, CI.navy, 'center'); ctx.restore(); }
+  ctx.restore();
+}
+function lerpCol(a, b, k) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], k))).join(',')})`; }
+/* ---------- Die fünf wichtigsten ---------- */
+function sceneProsOne(i) {
+  const [title, expl, kind] = PROS[i], t0 = T.pros[i], t1 = i < 4 ? T.pros[i + 1] : T.cta, out = ease((t - (t1 - 0.35)) / 0.35), px = (LAND ? 68 : 60) * U;
+  const colW = LAND ? W * 0.46 : CW, hx = M, hy = TOP + 20 * U;
+  ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(-out * 60 * U, 0);
+  const ns = sp(t0 + 0.1, 200, 16); if (ns > 0) { ctx.save(); ctx.globalAlpha *= clamp(ns * 2); text(String(i + 1).padStart(2, '0'), hx, hy + 120 * U, 800, 130 * U * (0.7 + 0.3 * Math.min(1, ns)), CI.gold, 'left', -4 * U); text('VON 5 WICHTIGSTEN GRÜNDEN', hx + 190 * U, hy + 70 * U, 700, 20 * U, CI.grau, 'left', 4 * U); ctx.restore(); }
+  const tg = (LAND ? 210 : 170) * U, n = headline(title, hx, hy + tg + px, px, colW, t0 + 0.3, 0, true);
+  const ey = hy + tg + px + n * px * 1.12 + 30 * U; wrap(expl, colW, 400, 34 * U).forEach((l, j) => { const s = st(t0 + 0.8 + j * 0.1, 140); if (s <= 0) return; ctx.save(); ctx.globalAlpha *= s; text(l, hx, ey + j * 48 * U + (1 - s) * 20 * U, 400, 34 * U, CI.grau); ctx.restore(); });
+  const vx = LAND ? W * 0.56 : M, vy = LAND ? TOP : ey + 2.4 * 48 * U, vw = LAND ? W * 0.44 - M : CW, vh = LAND ? H * 0.62 : H - (ey + 2.4 * 48 * U) - 70 * U;
+  visual(kind, vx, vy, vw, vh, t0 + 0.5); ctx.restore();
+}
+function visual(kind, x, y, w, h, t0) {
+  const u = t - t0; if (u < 0) return;
+  if (kind === 'eisberg') {   // wenige suchen aktiv (über der Linie), die meisten nicht (darunter) – der Anruf erreicht sie
+    const wl = y + h * 0.3, a = clamp(u * 2); ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = CI.steel; ctx.lineWidth = 3 * U; ctx.setLineDash([10 * U, 8 * U]); ctx.beginPath(); ctx.moveTo(x, wl); ctx.lineTo(x + w, wl); ctx.stroke(); ctx.setLineDash([]);
+    text('sucht aktiv', x, wl - 20 * U, 600, 24 * U, CI.grau); text('sucht nicht – ist aber offen für das Richtige', x, y + h + 10 * U, 600, 24 * U, CI.grau);
+    const cols = 10, s = Math.min(w / cols / 1.15, (y + h - wl - 50 * U) / (5 * 1.25 + 0.6)), sx = s * 1.15, gx = x + (w - cols * sx) / 2;   // Raster so groß wie der Platz erlaubt
+    for (let i = 0; i < 3; i++) person(gx + w * 0.3 + i * s * 1.3, wl - s * 0.55, s * 0.8, '#9AA6B4');
+    for (let r = 0; r < 5; r++) for (let k = 0; k < cols; k++) { const id = r * cols + k, sh = clamp((u - 0.3 - id * 0.02) * 4); if (sh <= 0) continue; const reached = u > 1.6 && hash(id * 1.7) < clamp((u - 1.6) / 1.5) * 0.7; person(gx + (k + 0.5) * sx, wl + s * 1.0 + r * s * 1.25, s * 0.8, reached ? CI.gold : CI.navy); }
+    if (u > 1.2) { const pr = clamp((u - 1.2) / 1.2); ctx.strokeStyle = `rgba(232,195,60,${0.6 * (1 - ((u * 1.2) % 1))})`; ctx.lineWidth = 5 * U; ctx.beginPath(); ctx.arc(x + w * 0.5, wl + h * 0.35, pr * w * 0.55 * ((u * 1.2) % 1 + 0.2), 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore(); }
+  if (kind === 'anruf') {   // Nachrichten verschwinden in der Flut, der Anruf leuchtet
+    for (let i = 0; i < 7; i++) { const s = clamp((u - i * 0.12) * 3); const cw = w * 0.62, ch = h * 0.13; msgCard(x, y + h * 0.08 + i * ch * 0.55 + (1 - s) * -60 * U, cw, ch, (hash(i) - 0.5) * 0.1, s * (0.9 - i * 0.1) * (u > 1.4 ? 0.45 : 1), i); }
+    const ps = sp(t0 + 1.2, 200, 14); if (ps > 0) { phone(x + w * 0.8, y + h * 0.42, Math.min(w, h) * 0.15 * Math.min(1.1, ps)); text('Voß & Partner ruft an', x + w * 0.8, y + h * 0.42 + Math.min(w, h) * 0.3, 700, 26 * U, CI.navy, 'center'); } }
+  if (kind === 'profil') {   // flaches Profil → Stimme im Gespräch
+    const pc = clamp(u * 3), cw = w * 0.42, ch = h * 0.62; ctx.save(); ctx.globalAlpha *= pc * (u > 1.6 ? 0.45 : 1); ctx.fillStyle = '#FFFFFF'; rr(x, y + h * 0.15, cw, ch, 20 * U); ctx.fill(); ctx.fillStyle = '#C9D2DC'; ctx.beginPath(); ctx.arc(x + cw / 2, y + h * 0.15 + ch * 0.25, ch * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#DCE2E8';
+      [0.48, 0.58, 0.66, 0.74].forEach((yy, i) => { rr(x + cw * 0.15, y + h * 0.15 + ch * yy, cw * (0.7 - i * 0.1), ch * 0.04, 4 * U); ctx.fill(); }); text('Profil', x + cw / 2, y + h * 0.15 + ch + 40 * U, 600, 24 * U, CI.grau, 'center'); ctx.restore();
+    const vs = clamp((u - 1.0) * 2); if (vs > 0) { const bx = x + w * 0.52, bw = w * 0.48, bh = h * 0.62, by = y + h * 0.15; ctx.save(); ctx.globalAlpha *= vs; ctx.fillStyle = CI.navy; rr(bx, by, bw, bh, 20 * U); ctx.fill();
+      const nb = 15; for (let k = 0; k < nb; k++) { const amp = (0.25 + 0.75 * Math.abs(Math.sin(t * 7 + k * 0.9) * Math.sin(t * 3.1 + k * 0.4))) * bh * 0.32; ctx.fillStyle = k % 4 === 0 ? CI.gold : '#8FB4D6'; rr(bx + bw * 0.1 + k * (bw * 0.8 / nb), by + bh * 0.45 - amp / 2, bw * 0.8 / nb * 0.6, amp, 4 * U); ctx.fill(); }
+      ['Motivation', 'Wechselgründe', 'Persönlichkeit'].forEach((l, k) => { const s = clamp((u - 1.4 - k * 0.3) * 3); if (s > 0) { ctx.globalAlpha = vs * s; text(l, bx + bw / 2, by + bh * (0.74 + k * 0.08), 700, 24 * U, '#FFFFFF', 'center'); } }); ctx.restore();
+      ctx.save(); ctx.globalAlpha *= vs; text('Gespräch', bx + bw / 2, by + bh + 40 * U, 600, 24 * U, CI.navy, 'center'); ctx.restore(); } }
+  if (kind === 'check') {   // Checkliste nach dem ersten Gespräch
+    const rh = Math.min(h / CHECKS.length, 90 * U); CHECKS.forEach((l, k) => { const s = sp(t0 + 0.2 + k * 0.32, 240, 16); if (s <= 0) return; const yy = y + k * rh; ctx.save(); ctx.globalAlpha *= clamp(s * 2); ctx.translate((1 - Math.min(1, s)) * 60 * U, 0);
+      ctx.fillStyle = '#FFFFFF'; rr(x, yy, w, rh * 0.82, 16 * U); ctx.fill(); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(x + rh * 0.42, yy + rh * 0.41, rh * 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = CI.navy; ctx.lineWidth = 5 * U; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const cp = clamp((t - (t0 + 0.4 + k * 0.32)) * 5); ctx.beginPath(); ctx.moveTo(x + rh * 0.31, yy + rh * 0.42); if (cp > 0) ctx.lineTo(x + rh * (0.31 + 0.08 * Math.min(1, cp * 2)), yy + rh * (0.42 + 0.08 * Math.min(1, cp * 2))); if (cp > 0.5) ctx.lineTo(x + rh * (0.39 + 0.15 * (cp - 0.5) * 2), yy + rh * (0.5 - 0.18 * (cp - 0.5) * 2)); ctx.stroke();
+      text(l, x + rh * 0.85, yy + rh * 0.52, 700, Math.min(32 * U, rh * 0.36), CI.navy); text('geklärt', x + w - 24 * U, yy + rh * 0.52, 600, Math.min(24 * U, rh * 0.28), CI.gruen, 'right'); ctx.restore(); }); }
+  if (kind === 'menge') {   // viele Menschen, die Richtigen leuchten gold auf
+    const cols = LAND ? 12 : 10, rows = LAND ? 7 : 6, s = Math.min(w / cols, h / rows) * 0.78; for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const id = r * cols + k, a = clamp((u - id * 0.008) * 4); if (a <= 0) continue; const best = hash(id * 2.3) < 0.09, g = best ? clamp((u - 1.2) * 2) : 0;
+      ctx.save(); ctx.globalAlpha *= a * (u > 1.2 && !best ? 1 - 0.55 * clamp((u - 1.2) * 2) : 1); const cx = x + (k + 0.5) * (w / cols), cy = y + (r + 0.6) * (h / rows); if (g > 0) { ctx.translate(cx, cy); ctx.scale(1 + 0.25 * g, 1 + 0.25 * g); ctx.translate(-cx, -cy); } person(cx, cy, s, g > 0.5 ? CI.gold : '#9AA6B4'); ctx.restore(); } }
+}
+/* ---------- Abschluss ---------- */
+function sceneCta() {
+  const px = (LAND ? 66 : 58) * U, hy = TOP + 20 * U, colW = LAND ? W * 0.6 : CW; eyebrow(TXT.eyebrow, M, hy, T.cta);
+  let y = hy + 60 * U + px; TXT.cta.forEach((l, i) => { const s = st(T.cta + 0.2 + i * 0.15, 120); if (s <= 0) return; ctx.save(); ctx.beginPath(); ctx.rect(0, y + i * px * 1.12 - px * 1.05, W, px * 1.35); ctx.clip(); ctx.translate(0, (1 - s) * px);
+    ctx.font = `800 ${px}px ${FF}`; const w = ctx.measureText(l).width; if (i === 2) { const g = ctx.createLinearGradient(M, 0, M + w, 0); g.addColorStop(0, CI.navy); g.addColorStop(1, CI.steel); ctx.fillStyle = g; } else ctx.fillStyle = CI.ink; ctx.fillText(l, M, y + i * px * 1.12); ctx.restore();
+    if (i === 2) { const d = sp(T.cta + 0.9, 320, 18); if (d > 0) { ctx.save(); ctx.translate(M + w + px * 0.14, y + i * px * 1.12 - px * 0.08); ctx.scale(Math.max(0.001, d), Math.max(0.001, d)); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(0, 0, px * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } } });
+  y += 3 * px * 1.12 + 40 * U; const bs = sp(T.cta + 1.3, 200, 16); if (bs > 0) { ctx.save(); ctx.globalAlpha = clamp(bs * 2); ctx.font = `800 ${38 * U}px ${FF}`; const bw = ctx.measureText(TXT.ctaBtn).width + 160 * U, bh = 90 * U; ctx.translate(M, y); ctx.scale(Math.min(1, bs), Math.min(1, bs));
+    ctx.fillStyle = CI.navy; rr(0, 0, bw, bh, bh / 2); ctx.fill(); phone(55 * U, bh / 2, 28 * U, t > T.cta + 1.6); text(TXT.ctaBtn, 105 * U, bh / 2 + 13 * U, 800, 38 * U, '#FFFFFF'); ctx.restore(); }
+  y += 150 * U; TXT.sites.forEach(([ort, tel], i) => { const s = st(T.cta + 1.8 + i * 0.2, 140); if (s <= 0) return; ctx.save(); ctx.globalAlpha = s; const x = M + i * (LAND ? 420 : 460) * U; text(ort.toUpperCase(), x, y, 800, 20 * U, CI.steel, 'left', 4 * U); text(tel, x, y + 46 * U, 700, 36 * U, CI.navy); ctx.restore(); });
+  const fs = sp(T.cta + 0.4, 120, 18), fh = (LAND ? 130 : 150) * U, fy = H - fh * Math.min(1, fs); if (fs > 0) { const g = ctx.createLinearGradient(0, H - fh, W, H); g.addColorStop(0, '#0A1626'); g.addColorStop(0.55, '#0E2A45'); g.addColorStop(1, '#0F3D63'); ctx.fillStyle = g; ctx.fillRect(0, fy, W, fh);
+    text(TXT.web, M, fy + fh * 0.45, 700, 34 * U, '#FFFFFF'); text('Ahlen · Stuttgart · Personalberatung seit 1992', M, fy + fh * 0.72, 400, 24 * U, 'rgba(255,255,255,0.6)');
+    ctx.font = `700 ${34 * U}px ${FF}`; const cw = ctx.measureText('Wir finden die Richtigen').width; text('Wir finden die Richtigen', W - M - cw - 14 * U, fy + fh * 0.45, 700, 34 * U, '#FFFFFF'); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(W - M - 6 * U, fy + fh * 0.45 - 5 * U, 6 * U, 0, Math.PI * 2); ctx.fill(); }
+}
+
+function seek(time) {
+  t = time; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = CI.bg; ctx.fillRect(0, 0, W, H); motif(); drawLogo();
+  if (t < T.list) { const a = 1 - ease((t - (T.list - 0.4)) / 0.4); ctx.save(); ctx.globalAlpha = a; sceneHook(); ctx.restore(); }
+  else if (t < T.pros[0]) sceneList();
+  else if (t < T.cta) { const i = T.pros.findLastIndex((p) => t >= p); sceneProsOne(i); }
+  else sceneCta();
+  const fo = clamp((t - (DUR - 0.6)) / 0.6); if (fo > 0) { ctx.globalAlpha = 1; ctx.fillStyle = `rgba(244,245,246,0)`; }
+}
+await Promise.all(['400', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Inter`))); await logo.decode().catch(() => {});
+CHIPS = makeChips(); window.seek = seek;
+seek(0);
+</script>
+</body>
+</html>
