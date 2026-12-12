@@ -16,11 +16,11 @@
 <canvas id="c"></canvas>
 <script type="module">
 import { clamp, lerp, spring, springType, hash } from '../../lib/motion.js';
-import { T, TXT, GRUENDE, PROS, CHECKS, DUR } from './timeline.mjs';
+import { T, TXT, GRUENDE, PROS, DIALOG, DUR, listPos, crossT } from './timeline.mjs';
 
 /* ============================================================
-   Kundenvideo „Echte Direktansprache“ in der VP-CI (16:9 und 4:5): Einstieg → Wand mit allen Gründen
-   → die fünf wichtigsten erläutert → Kontakt. window.seek(t) ist eine reine Funktion der Zeit.
+   Kundenvideo „Echte Direktansprache“ in der VP-CI (16:9 und 4:5): Einstieg → alle Gründe scrollen durch,
+   die fünf wichtigsten werden herausgepickt → einzeln erläutert → Kontakt. window.seek(t) ist eine reine Funktion der Zeit.
    ============================================================ */
 const c = document.getElementById('c'), ctx = c.getContext('2d');
 const W = window.innerWidth, H = window.innerHeight; c.width = W; c.height = H;
@@ -72,29 +72,50 @@ function sceneHook() {
     const pulse = 1 + 0.06 * Math.sin(t * 6); ctx.save(); ctx.translate(cx + cw * 0.5, cy + ch * 0.78); ctx.scale(pulse, pulse); ctx.fillStyle = CI.chip; rr(-cw * 0.36, -ch * 0.08, cw * 0.72, ch * 0.16, ch * 0.08); ctx.fill(); text('Passende Bewerbungen: 0', 0, ch * 0.025, 700, Math.min(30 * U, cw * 0.055), CI.grau, 'center'); ctx.restore(); ctx.restore(); }
   if (t > T.h2 - 0.2) { const leave = ease((t - (T.h3 - 0.2)) / 0.6); for (let i = 0; i < 6; i++) { const s = sp(T.h2 + 0.15 + i * 0.18, 220, 16); if (s <= 0) continue; const w = vw * 0.86, h = vh * 0.15, x = vx + (vw - w) / 2 + (hash(i) - 0.5) * 30 * U + leave * (i % 2 ? 1 : -1) * W * 0.4, y = vy + vh * 0.1 + i * h * 0.62 - (1 - Math.min(1, s)) * 120 * U + leave * H * 0.3;
       msgCard(x, y, w, h, (hash(i * 3) - 0.5) * 0.12 + leave * (i % 2 ? 0.5 : -0.5), clamp(s * 3) * (1 - leave), i); } }
-  const ps = sp(T.h3 + 0.2, 200, 14); if (ps > 0) { const r = Math.min(vw, vh) * 0.2 * Math.min(1.1, ps); phone(vx + vw / 2, vy + vh * 0.45, r); }
+  const ps = sp(T.h3 + 0.2, 200, 14); if (ps > 0) { const r = (LAND ? Math.min(vw, vh) * 0.2 : 80 * U) * Math.min(1.1, ps); phone(vx + vw / 2, LAND ? vy + vh * 0.45 : H - 230 * U, r); }   // hochkant: unter den Zielzeilen
   if (t > T.sub3) { const by = hy + px + n3 * px * 1.12 + 40 * U; TXT.sub3.forEach((l, i) => wrap(l, colW, 400, 32 * U).forEach((ll, j) => { const s = st(T.sub3 + i * 0.25, 140); if (s <= 0) return; ctx.save(); ctx.globalAlpha = s; text(ll, hx, by + (i * 1.6 + j) * 44 * U + (1 - s) * 20 * U, i ? 400 : 700, 32 * U, i ? CI.grau : CI.navy); ctx.restore(); }));
-    const gs = sp(T.sub3 + 1.4, 200, 18); if (gs > 0) { ctx.save(); ctx.globalAlpha = clamp(gs * 2); ctx.font = `700 ${30 * U}px ${FF}`; const gw = ctx.measureText(TXT.goal).width + 60 * U, gy = by + 4 * 44 * U; ctx.fillStyle = CI.goldL; rr(hx, gy - 40 * U, Math.min(gw, colW + 60 * U) * Math.min(1, gs), 60 * U, 30 * U); ctx.fill(); ctx.beginPath(); ctx.fillStyle = CI.gold; ctx.arc(hx + 28 * U, gy - 10 * U, 9 * U, 0, Math.PI * 2); ctx.fill();
-      wrap(TXT.goal, colW, 700, 30 * U).slice(0, 1).forEach((l) => text(l, hx + 50 * U, gy, 700, 30 * U, CI.navy)); ctx.restore(); } }
+    TXT.goal.forEach((g, k) => { const gs = sp(T.sub3 + 1.4 + k * 0.5, 200, 18); if (gs <= 0) return; ctx.save(); ctx.globalAlpha = clamp(gs * 2); let fp = 30 * U; ctx.font = `700 ${fp}px ${FF}`; while (ctx.measureText(g).width + 80 * U > colW && fp > 18 * U) { fp -= 0.5 * U; ctx.font = `700 ${fp}px ${FF}`; }
+      const gw = ctx.measureText(g).width + 76 * U, gy = by + 4 * 44 * U + k * 74 * U; ctx.fillStyle = k ? CI.chip : CI.goldL; rr(hx, gy - 40 * U, gw * Math.min(1, gs), 60 * U, 30 * U); ctx.fill();
+      ctx.save(); ctx.translate(hx + 30 * U, gy - 10 * U); if (k) { ctx.strokeStyle = CI.steel; ctx.lineWidth = 4 * U; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-9 * U, 0); ctx.lineTo(9 * U, 0); ctx.moveTo(2 * U, -7 * U); ctx.lineTo(9 * U, 0); ctx.lineTo(2 * U, 7 * U); ctx.stroke(); } else { ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(0, 0, 9 * U, 0, Math.PI * 2); ctx.fill(); } ctx.restore();
+      text(g, hx + 54 * U, gy, 700, fp, CI.navy); ctx.restore(); }); }
 }
-/* ---------- Wand mit allen Gründen ---------- */
-const N = GRUENDE.length; let CHIPS;
-const makeChips = () => {   // Chip-Größe so wählen, dass alle Gründe unter die Überschrift passen (nach dem Laden der Schrift messen)
-  const hpx = (LAND ? 74 : 64) * U, avail = H - (TOP + 20 * U + 40 * U + hpx + 2 * hpx * 1.1 + 40 * U) - 50 * U;
-  for (let px = (LAND ? 25 : 27) * U; ; px -= 0.5 * U) { const padX = px * 0.88, h = px * 1.95, gap = px * 0.48, out = []; let x = M, row = 0; ctx.font = `600 ${px}px ${FF}`;
-    GRUENDE.forEach((g, i) => { const label = g.replace(/^\*/, ''), w = ctx.measureText(label).width + padX * 2; if (x + w > W - M) { x = M; row++; } out.push({ label, star: g.startsWith('*'), x, row, w, i }); x += w + gap; });
-    if ((row + 1) * (h + gap) <= avail || px < 14 * U) return { list: out, h, gap, px, rows: row + 1 }; }
+/* ---------- Alle Gründe: Liste scrollt an der Lesemarke vorbei, die Fokuspunkte werden herausgepickt und oben gesammelt ---------- */
+const N = GRUENDE.length; let LL;
+const makeList = () => {   // nach dem Laden der Schrift messen
+  const L = {}; if (LAND) { L.lx = W * 0.42; L.vy0 = 250 * U; L.vy1 = H - 60 * U; L.hy = H * 0.3; L.hw = L.lx - M - 90 * U; L.hpx = 66 * U; }
+  else { L.lx = M; L.hy = TOP + 20 * U; L.hw = CW; L.hpx = 60 * U; ctx.font = `800 ${L.hpx}px ${FF}`; const cw2 = ctx.measureText('00 ').width; L.hl = wrap(TXT.listHead, CW - cw2, 800, L.hpx).length; L.vy0 = L.hy + 40 * U + L.hpx + (L.hl - 1) * L.hpx * 1.1 + 60 * U; L.vy1 = H - 50 * U; }
+  L.lw = W - M - L.lx; L.vh = L.vy1 - L.vy0; L.RH = L.vh / 11; L.P = L.vy0 + 6.5 * L.RH;
+  let px = Math.min(34 * U, L.RH * 0.45); for (;; px -= 0.5 * U) { ctx.font = `600 ${px}px ${FF}`; const mw = Math.max(...GRUENDE.map((g) => ctx.measureText(g.replace(/^\*/, '')).width)); if (mw + px * 2.3 + L.RH * 1.2 <= L.lw || px < 16 * U) break; }
+  L.px = px; L.numW = px * 2.3; let k = 0; L.rows = GRUENDE.map((g, i) => ({ label: g.replace(/^\*/, ''), star: g.startsWith('*'), i, k: g.startsWith('*') ? k++ : -1, pick: crossT(i) }));
+  L.RH2 = L.RH * 1.4; L.gy0 = L.vy0 + (L.vh - 5 * L.RH2) / 2 + (LAND ? 0 : 20 * U); return L;
 };
+function drawRow(r, y, a, pk) {
+  if (a <= 0.01) return; const h = LL.RH * 0.84, px = LL.px; ctx.save(); ctx.globalAlpha *= a; ctx.translate(LL.lx, y);
+  if (pk > 0) { const k = Math.min(1, pk); ctx.fillStyle = lerpCol(CI.bg, CI.goldL, k); rr(-18 * U, -h / 2, LL.lw + 18 * U, h, h / 2); ctx.fill(); ctx.strokeStyle = CI.gold; ctx.lineWidth = 3 * U * k; ctx.stroke();
+    const cx = LL.lw - h * 0.55; ctx.save(); ctx.translate(cx, 0); ctx.scale(Math.max(0.001, pk), Math.max(0.001, pk)); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(0, 0, h * 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = CI.navy; ctx.lineWidth = 4 * U; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-h * 0.13, 0); ctx.lineTo(-h * 0.03, h * 0.1); ctx.lineTo(h * 0.14, -h * 0.1); ctx.stroke(); ctx.restore(); }
+  else { ctx.fillStyle = '#DCE2E8'; ctx.fillRect(0, LL.RH / 2 - 1 * U, LL.lw, 2 * U); }
+  text(String(r.i + 1).padStart(2, '0'), 6 * U, px * 0.36, 800, px * 0.82, pk > 0.5 ? CI.gold : CI.grau); text(r.label, LL.numW, px * 0.36, pk > 0.5 ? 700 : 600, px, CI.navy); ctx.restore();
+}
 function sceneList() {
-  const hy = TOP + 20 * U, px = (LAND ? 74 : 64) * U; const fade = 1 - ease((t - (T.pros[0] - 0.4)) / 0.4);
-  ctx.save(); ctx.globalAlpha = fade; eyebrow(TXT.eyebrow, M, hy, T.list);
-  const n = Math.min(N, Math.floor(clamp((t - T.list - 0.6) / (0.16 * N)) * N + (t > T.list + 0.6 ? 1 : 0))); const cnt = String(Math.max(0, n));
-  const hs = st(T.list + 0.2, 120); if (hs > 0) { ctx.save(); ctx.globalAlpha *= hs; ctx.font = `800 ${px}px ${FF}`; const cw2 = ctx.measureText('00 ').width; ctx.fillStyle = CI.gold; ctx.fillText(cnt, M, hy + 40 * U + px); ctx.fillStyle = CI.ink; wrap(TXT.listHead, CW - cw2, 800, px).forEach((l, i) => ctx.fillText(l, M + cw2, hy + 40 * U + px + i * px * 1.1)); ctx.restore(); }
-  const lines = wrap(TXT.listHead, CW - 100 * U, 800, px).length, y0 = hy + 40 * U + px + lines * px * 1.1 + 40 * U, hl = st(T.listHL, 140);
-  for (const ch of CHIPS.list) { const s = sp(T.list + 0.6 + ch.i * 0.16, 260, 16); if (s <= 0) continue; const y = y0 + ch.row * (CHIPS.h + CHIPS.gap);
-    ctx.save(); ctx.translate(ch.x + ch.w / 2, y + CHIPS.h / 2); const k = (0.6 + 0.4 * Math.min(1.1, s)) * (ch.star ? 1 + 0.06 * hl : 1); ctx.scale(k, k); ctx.globalAlpha *= clamp(s * 2.5) * (ch.star ? 1 : 1 - 0.55 * hl);
-    ctx.fillStyle = ch.star ? lerpCol(CI.chip, CI.goldL, hl) : CI.chip; rr(-ch.w / 2, -CHIPS.h / 2, ch.w, CHIPS.h, CHIPS.h / 2); ctx.fill(); if (ch.star && hl > 0) { ctx.strokeStyle = CI.gold; ctx.lineWidth = 3 * U * hl; ctx.stroke(); }
-    text(ch.label, 0, CHIPS.px * 0.36, 600, CHIPS.px, CI.navy, 'center'); ctx.restore(); }
+  const L = LL, fade = 1 - ease((t - (T.pros[0] - 0.4)) / 0.4), f = listPos(t), go = ease((t - T.focusHead + 0.2) / 0.35); ctx.save(); ctx.globalAlpha = fade;
+  // Überschrift: Zähler + „Gründe für echte Direktansprache“ → später „Fünf davon im Detail“
+  const hs = st(T.list + 0.2, 120), cnt = String(Math.round(N * ease((t - T.list - 0.2) / 0.9)));
+  if (hs > 0 && go < 1) { ctx.save(); ctx.globalAlpha *= hs * (1 - go); ctx.translate(0, -go * 40 * U); eyebrow(TXT.eyebrow, M, L.hy, T.list);
+    if (LAND) { text(cnt, M, L.hy + 50 * U + 170 * U, 800, 190 * U, CI.gold, 'left', -6 * U); wrap(TXT.listHead, L.hw, 800, L.hpx).forEach((l, i) => text(l, M, L.hy + 50 * U + 170 * U + 30 * U + L.hpx + i * L.hpx * 1.1, 800, L.hpx, CI.ink, 'left', -1 * U)); }
+    else { ctx.font = `800 ${L.hpx}px ${FF}`; const cw2 = ctx.measureText('00 ').width; text(cnt, M, L.hy + 40 * U + L.hpx, 800, L.hpx, CI.gold); wrap(TXT.listHead, CW - cw2, 800, L.hpx).forEach((l, i) => text(l, M + cw2, L.hy + 40 * U + L.hpx + i * L.hpx * 1.1, 800, L.hpx, CI.ink, 'left', -1 * U)); }
+    ctx.restore(); }
+  if (t > T.focusHead - 0.1) { eyebrow(TXT.eyebrow, M, L.hy, T.focusHead); headline(TXT.focusHead, M, L.hy + 40 * U + (LAND ? 170 * U + 30 * U : 0) + L.hpx, L.hpx, LAND ? L.hw : CW, T.focusHead + 0.1); }
+  // gepickte Zeilen: Flug von der Lesemarke in den Stapel oben, beim Sammeln in die Mitte
+  const stars = L.rows.filter((r) => r.star).map((r) => { const s = t > r.pick ? sp(r.pick + 0.2, 150, 20) : 0, slot = L.vy0 + (r.k + 0.5) * L.RH, g = sp(T.gather + 0.1 + r.k * 0.07, 140, 20);
+    const ys = L.P + (r.i - f) * L.RH; return { r, s, y: lerp(lerp(ys, slot, s), L.gy0 + (r.k + 0.5) * L.RH2, Math.max(0, g)), pk: sp(r.pick, 320, 18) }; });
+  const stackB = L.vy0 + stars.reduce((a, o) => a + clamp(o.s) * L.RH, 0), gout = 1 - ease((t - T.gather) / 0.5);
+  const ent = (i) => clamp(st(T.list + 0.3 + Math.max(0, i) * 0.06, 160));
+  for (const r of L.rows) { if (r.star && t > r.pick) continue; const y = L.P + (r.i - f) * L.RH; if (y < L.vy0 - L.RH || y > L.vy1 + L.RH) continue;
+    const a = (0.4 + 0.6 * clamp(1 - Math.abs(y - L.P) / (L.RH * 4))) * clamp((y - stackB - L.RH * 0.45) / (L.RH * 0.6)) * clamp((L.vy1 - y) / (L.RH * 0.9)) * ent(r.i) * gout; drawRow(r, y + (1 - ent(r.i)) * 30 * U, a, 0); }
+  // Lesemarke (goldenes Dreieck) während des Scrollens
+  const ma = clamp(st(T.list + 0.4, 200)) * gout; if (ma > 0) { ctx.save(); ctx.globalAlpha *= ma; ctx.fillStyle = CI.gold; const mx = L.lx - (LAND ? 46 : 34) * U, s = 13 * U; ctx.beginPath(); ctx.moveTo(mx + s, L.P); ctx.lineTo(mx - s * 0.7, L.P - s); ctx.lineTo(mx - s * 0.7, L.P + s); ctx.fill(); ctx.restore(); }
+  for (const o of stars) { if (t <= o.r.pick) continue; const pop = 1 + 0.05 * Math.sin(clamp((t - o.r.pick) / 0.45) * Math.PI); ctx.save(); ctx.translate(L.lx, o.y); ctx.scale(pop, pop); ctx.translate(-L.lx, -o.y); drawRow(o.r, o.y, 1, o.pk); ctx.restore(); }
   ctx.restore();
 }
 function lerpCol(a, b, k) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], k))).join(',')})`; }
@@ -103,10 +124,10 @@ function sceneProsOne(i) {
   const [title, expl, kind] = PROS[i], t0 = T.pros[i], t1 = i < 4 ? T.pros[i + 1] : T.cta, out = ease((t - (t1 - 0.35)) / 0.35), px = (LAND ? 68 : 60) * U;
   const colW = LAND ? W * 0.46 : CW, hx = M, hy = TOP + 20 * U;
   ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(-out * 60 * U, 0);
-  const ns = sp(t0 + 0.1, 200, 16); if (ns > 0) { ctx.save(); ctx.globalAlpha *= clamp(ns * 2); text(String(i + 1).padStart(2, '0'), hx, hy + 120 * U, 800, 130 * U * (0.7 + 0.3 * Math.min(1, ns)), CI.gold, 'left', -4 * U); text('VON 5 WICHTIGSTEN GRÜNDEN', hx + 190 * U, hy + 70 * U, 700, 20 * U, CI.grau, 'left', 4 * U); ctx.restore(); }
+  const ns = sp(t0 + 0.1, 200, 16); if (ns > 0) { ctx.save(); ctx.globalAlpha *= clamp(ns * 2); text(String(GRUENDE.indexOf('*' + title) + 1).padStart(2, '0'), hx, hy + 120 * U, 800, 130 * U * (0.7 + 0.3 * Math.min(1, ns)), CI.gold, 'left', -4 * U); text(`VON ${GRUENDE.length} GRÜNDEN · FOKUS ${i + 1}/${PROS.length}`, hx + 190 * U, hy + 70 * U, 700, 20 * U, CI.grau, 'left', 4 * U); ctx.restore(); }
   const tg = (LAND ? 210 : 170) * U, n = headline(title, hx, hy + tg + px, px, colW, t0 + 0.3, 0, true);
-  const ey = hy + tg + px + n * px * 1.12 + 30 * U; wrap(expl, colW, 400, 34 * U).forEach((l, j) => { const s = st(t0 + 0.8 + j * 0.1, 140); if (s <= 0) return; ctx.save(); ctx.globalAlpha *= s; text(l, hx, ey + j * 48 * U + (1 - s) * 20 * U, 400, 34 * U, CI.grau); ctx.restore(); });
-  const vx = LAND ? W * 0.56 : M, vy = LAND ? TOP : ey + 2.4 * 48 * U, vw = LAND ? W * 0.44 - M : CW, vh = LAND ? H * 0.62 : H - (ey + 2.4 * 48 * U) - 70 * U;
+  const ey = hy + tg + px + n * px * 1.12 + 30 * U, el = wrap(expl, colW, 400, 34 * U); el.forEach((l, j) => { const s = st(t0 + 0.8 + j * 0.1, 140); if (s <= 0) return; ctx.save(); ctx.globalAlpha *= s; text(l, hx, ey + j * 48 * U + (1 - s) * 20 * U, 400, 34 * U, CI.grau); ctx.restore(); });
+  const vy0 = ey + (el.length - 1) * 48 * U + 70 * U, vx = LAND ? W * 0.56 : M, vy = LAND ? TOP : vy0, vw = LAND ? W * 0.44 - M : CW, vh = LAND ? H * 0.62 : H - vy0 - 70 * U;
   visual(kind, vx, vy, vw, vh, t0 + 0.5); ctx.restore();
 }
 function visual(kind, x, y, w, h, t0) {
@@ -122,18 +143,21 @@ function visual(kind, x, y, w, h, t0) {
   if (kind === 'anruf') {   // Nachrichten verschwinden in der Flut, der Anruf leuchtet
     for (let i = 0; i < 7; i++) { const s = clamp((u - i * 0.12) * 3); const cw = w * 0.62, ch = h * 0.13; msgCard(x, y + h * 0.08 + i * ch * 0.55 + (1 - s) * -60 * U, cw, ch, (hash(i) - 0.5) * 0.1, s * (0.9 - i * 0.1) * (u > 1.4 ? 0.45 : 1), i); }
     const ps = sp(t0 + 1.2, 200, 14); if (ps > 0) { phone(x + w * 0.8, y + h * 0.42, Math.min(w, h) * 0.15 * Math.min(1.1, ps)); text('Voß & Partner ruft an', x + w * 0.8, y + h * 0.42 + Math.min(w, h) * 0.3, 700, 26 * U, CI.navy, 'center'); } }
-  if (kind === 'profil') {   // flaches Profil → Stimme im Gespräch
-    const pc = clamp(u * 3), cw = w * 0.42, ch = h * 0.62; ctx.save(); ctx.globalAlpha *= pc * (u > 1.6 ? 0.45 : 1); ctx.fillStyle = '#FFFFFF'; rr(x, y + h * 0.15, cw, ch, 20 * U); ctx.fill(); ctx.fillStyle = '#C9D2DC'; ctx.beginPath(); ctx.arc(x + cw / 2, y + h * 0.15 + ch * 0.25, ch * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#DCE2E8';
-      [0.48, 0.58, 0.66, 0.74].forEach((yy, i) => { rr(x + cw * 0.15, y + h * 0.15 + ch * yy, cw * (0.7 - i * 0.1), ch * 0.04, 4 * U); ctx.fill(); }); text('Profil', x + cw / 2, y + h * 0.15 + ch + 40 * U, 600, 24 * U, CI.grau, 'center'); ctx.restore();
-    const vs = clamp((u - 1.0) * 2); if (vs > 0) { const bx = x + w * 0.52, bw = w * 0.48, bh = h * 0.62, by = y + h * 0.15; ctx.save(); ctx.globalAlpha *= vs; ctx.fillStyle = CI.navy; rr(bx, by, bw, bh, 20 * U); ctx.fill();
-      const nb = 15; for (let k = 0; k < nb; k++) { const amp = (0.25 + 0.75 * Math.abs(Math.sin(t * 7 + k * 0.9) * Math.sin(t * 3.1 + k * 0.4))) * bh * 0.32; ctx.fillStyle = k % 4 === 0 ? CI.gold : '#8FB4D6'; rr(bx + bw * 0.1 + k * (bw * 0.8 / nb), by + bh * 0.45 - amp / 2, bw * 0.8 / nb * 0.6, amp, 4 * U); ctx.fill(); }
-      ['Motivation', 'Wechselgründe', 'Persönlichkeit'].forEach((l, k) => { const s = clamp((u - 1.4 - k * 0.3) * 3); if (s > 0) { ctx.globalAlpha = vs * s; text(l, bx + bw / 2, by + bh * (0.74 + k * 0.08), 700, 24 * U, '#FFFFFF', 'center'); } }); ctx.restore();
-      ctx.save(); ctx.globalAlpha *= vs; text('Gespräch', bx + bw / 2, by + bh + 40 * U, 600, 24 * U, CI.navy, 'center'); ctx.restore(); } }
-  if (kind === 'check') {   // Checkliste nach dem ersten Gespräch
-    const rh = Math.min(h / CHECKS.length, 90 * U); CHECKS.forEach((l, k) => { const s = sp(t0 + 0.2 + k * 0.32, 240, 16); if (s <= 0) return; const yy = y + k * rh; ctx.save(); ctx.globalAlpha *= clamp(s * 2); ctx.translate((1 - Math.min(1, s)) * 60 * U, 0);
-      ctx.fillStyle = '#FFFFFF'; rr(x, yy, w, rh * 0.82, 16 * U); ctx.fill(); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(x + rh * 0.42, yy + rh * 0.41, rh * 0.22, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = CI.navy; ctx.lineWidth = 5 * U; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const cp = clamp((t - (t0 + 0.4 + k * 0.32)) * 5); ctx.beginPath(); ctx.moveTo(x + rh * 0.31, yy + rh * 0.42); if (cp > 0) ctx.lineTo(x + rh * (0.31 + 0.08 * Math.min(1, cp * 2)), yy + rh * (0.42 + 0.08 * Math.min(1, cp * 2))); if (cp > 0.5) ctx.lineTo(x + rh * (0.39 + 0.15 * (cp - 0.5) * 2), yy + rh * (0.5 - 0.18 * (cp - 0.5) * 2)); ctx.stroke();
-      text(l, x + rh * 0.85, yy + rh * 0.52, 700, Math.min(32 * U, rh * 0.36), CI.navy); text('geklärt', x + w - 24 * U, yy + rh * 0.52, 600, Math.min(24 * U, rh * 0.28), CI.gruen, 'right'); ctx.restore(); }); }
+  if (kind === 'offline') {   // nur ein Teil hat ein Plattform-Profil – am Telefon erreichen wir alle
+    const cols = LAND ? 8 : 8, rows = LAND ? 4 : 3, cw = w / cols, chh = (h - 80 * U) / rows, s = Math.min(cw, chh) * 0.62, p1 = clamp((u - 1.0) * 3) * (1 - clamp((u - 2.0) * 3)), p2 = clamp((u - 2.1) * 2.5);
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const id = r * cols + k, a = clamp((u - id * 0.015) * 4); if (a <= 0) continue; const prof = hash(id * 3.1 + 7) < 0.3, cx = x + (k + 0.5) * cw, cy = y + (r + 0.62) * chh;
+      const lit = prof ? 1 : 1 - 0.7 * p1; const gold = !prof && p2 > 0 && hash(id * 1.3) < clamp((u - 2.1) / 1.0) * 1.2; ctx.save(); ctx.globalAlpha *= a * lit; person(cx, cy, s, gold ? CI.gold : prof ? CI.steel : CI.navy);
+      if (prof) { ctx.fillStyle = '#FFFFFF'; rr(cx + s * 0.18, cy - s * 0.72, s * 0.46, s * 0.34, s * 0.06); ctx.fill(); ctx.strokeStyle = CI.steel; ctx.lineWidth = 2.5 * U; ctx.stroke(); ctx.fillStyle = CI.steel; ctx.fillRect(cx + s * 0.25, cy - s * 0.63, s * 0.12, s * 0.12); ctx.fillRect(cx + s * 0.4, cy - s * 0.62, s * 0.17, s * 0.04); ctx.fillRect(cx + s * 0.4, cy - s * 0.53, s * 0.13, s * 0.04); }
+      ctx.restore(); }
+    const cy = y + h - 24 * U; if (p1 > 0) { ctx.save(); ctx.globalAlpha *= p1; text('Über Plattformen erreichbar: nur wer ein Profil hat', x, cy, 700, 26 * U, CI.steel); ctx.restore(); }
+    if (p2 > 0) { ctx.save(); ctx.globalAlpha *= p2; phone(x + 26 * U, cy - 9 * U, 22 * U, true); text('Per Recherche und Telefon: auch alle anderen', x + 64 * U, cy, 700, 26 * U, CI.navy); ctx.restore(); } }
+  if (kind === 'fach') {   // Gesprächsausschnitt am Telefon: Branche, Produkte, Projektgeschäft
+    let fp = 30 * U, L2, tot; const bw = w * 0.78; for (;; fp -= 0.5 * U) { L2 = DIALOG.map(([who, s]) => wrap(s, bw - 56 * U, 600, fp)); tot = L2.reduce((a, l) => a + l.length * fp * 1.3 + 40 * U + 22 * U, 0); if (tot <= h || fp < 18 * U) break; }
+    let yy = y + Math.max(0, (h - tot) / 2); DIALOG.forEach(([who, s], k) => { const ls = L2[k], bh = ls.length * fp * 1.3 + 40 * U, sp2 = sp(t0 + 0.2 + k * 0.6, 240, 16); if (sp2 > 0) {
+      ctx.font = `600 ${fp}px ${FF}`; const tw = Math.max(...ls.map((l) => ctx.measureText(l).width)) + 56 * U, bx = who ? x + w - tw : x; ctx.save(); ctx.globalAlpha *= clamp(sp2 * 2); ctx.translate(bx + (who ? tw : 0), yy + bh); ctx.scale(Math.min(1.04, sp2), Math.min(1.04, sp2)); ctx.translate(-(bx + (who ? tw : 0)), -(yy + bh));
+      ctx.shadowColor = 'rgba(15,53,86,0.10)'; ctx.shadowBlur = 16 * U; ctx.fillStyle = who ? '#FFFFFF' : CI.navy; ctx.beginPath(); ctx.roundRect(bx, yy, tw, bh, who ? [24 * U, 24 * U, 6 * U, 24 * U] : [24 * U, 24 * U, 24 * U, 6 * U]); ctx.fill(); ctx.shadowBlur = 0;
+      ls.forEach((l, j) => text(l, bx + 28 * U, yy + 20 * U + fp * 0.95 + j * fp * 1.3, 600, fp, who ? CI.navy : '#FFFFFF')); text(who ? 'Kandidat' : 'Berater Voß & Partner', who ? bx + tw : bx, yy + bh + 20 * U, 600, 16 * U, CI.grau, who ? 'right' : 'left', 1 * U); ctx.restore(); }
+      yy += bh + 22 * U + 20 * U; }); }
   if (kind === 'menge') {   // viele Menschen, die Richtigen leuchten gold auf
     const cols = LAND ? 12 : 10, rows = LAND ? 7 : 6, s = Math.min(w / cols, h / rows) * 0.78; for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const id = r * cols + k, a = clamp((u - id * 0.008) * 4); if (a <= 0) continue; const best = hash(id * 2.3) < 0.09, g = best ? clamp((u - 1.2) * 2) : 0;
       ctx.save(); ctx.globalAlpha *= a * (u > 1.2 && !best ? 1 - 0.55 * clamp((u - 1.2) * 2) : 1); const cx = x + (k + 0.5) * (w / cols), cy = y + (r + 0.6) * (h / rows); if (g > 0) { ctx.translate(cx, cy); ctx.scale(1 + 0.25 * g, 1 + 0.25 * g); ctx.translate(-cx, -cy); } person(cx, cy, s, g > 0.5 ? CI.gold : '#9AA6B4'); ctx.restore(); } }
@@ -161,7 +185,7 @@ function seek(time) {
   const fo = clamp((t - (DUR - 0.6)) / 0.6); if (fo > 0) { ctx.globalAlpha = 1; ctx.fillStyle = `rgba(244,245,246,0)`; }
 }
 await Promise.all(['400', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Inter`))); await logo.decode().catch(() => {});
-CHIPS = makeChips(); window.seek = seek;
+LL = makeList(); window.seek = seek;
 seek(0);
 </script>
 </body>
