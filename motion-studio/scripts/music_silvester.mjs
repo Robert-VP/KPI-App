@@ -35,25 +35,31 @@ function grooveBar(t0, ch, until, lvl = 1) { const ok = (x) => x < until - 1e-6;
   for (let b = 0; b < 4; b++) { const tb = t0 + b * beat; if (!ok(tb)) break; if (lvl >= 1) kick(tb, b === 0 ? 1.05 : 0.95); if (lvl >= 1 && ok(tb + beat / 2)) { bass(tb + beat / 2, ROOT[ch], beat * 0.42); bass(tb + beat / 2, ROOT[ch] + 12, beat * 0.3, 0.35); }
     if (lvl >= 2 && (b === 1 || b === 3)) clap(tb); if (ok(tb + beat / 2)) hat(tb + beat / 2, 0.75, lvl >= 2 && b === 3); if (lvl >= 2) for (const s of [1, 3]) if (ok(tb + s * step)) hat(tb + s * step, 0.35);
     if (ok(tb + beat / 2)) stab(tb + beat / 2, CH[ch], beat * 0.28, lvl >= 2 ? 1 : 0.7); } }
-// Einstieg: Uhr tickt, Pad; ab 2 s Kick und Bass
-for (let i = 0; i < 8; i++) tock(i * beat, i % 2 === 0);
-pad(0, CH.C, 2 * BAR - 0.2, 2.2); for (let i = 0; i < 4; i++) { stab(i * beat + beat / 2, CH.C, beat * 0.25, 0.8); hat(i * beat + beat / 2, 0.6); } grooveBar(2, 'Am', 4, 1);
-// Blindgänger: Groove läuft, Stopp beim Umkippen, dann trauriges Posaunen-Wah-wah
-grooveBar(4, 'F', T.flop1, 2);
-[[55, 0.42], [54, 0.42], [53, 0.42], [52, 1.3]].reduce((t0, [m, l], i) => { brass(t0, m - 12, l - 0.05, 1.1, 0); if (i === 3) { /* Wah-Vibrato am Ende */ } return t0 + l; }, T.flop1 + 0.5);
+function marimba(t0, m, g = 1) { const fq = mtof(m); voice(t0, 0.6, (t) => (Math.sin(TAU * fq * t) + 0.3 * Math.sin(TAU * fq * 4 * t) * Math.exp(-t * 30)) * Math.exp(-t * 7) * Math.min(1, t * 800) * g, [out(MUS, 0, 0.3), out(REV, 0, 0.08)]); }
+// Countdown: Uhr tickt auf jedem Schlag, Wirbel und Zischen steigen, Pad auf G7
+for (let i = 0; i < 10; i++) tock(T.cd + i * beat, i % 2 === 0);
+pad(T.cd, CH.G7, T.night - T.cd - 0.1, 1.6); riser(T.cd + 2, T.night - T.cd - 2); for (let i = 0; i < 20; i++) { const u = i / 20, tt = T.cd + 2.5 + 2.5 * (1 - (1 - u) ** 1.7); snare(tt, 0.25 + 0.6 * u); }
+for (let i = 0; i < 10; i++) kick(T.cd + i * beat, 0.35 + i * 0.05);
+// Mitternacht: großer Schlag, dann Party-Groove; während „Same procedure …“ ohne Clap
+kick(T.night, 1.4); crash(T.night, 1.2); [60, 64, 67, 72].forEach((m) => brass(T.night, m, beat * 1.5, 0.6));
+grooveBar(T.night, 'C', T.night + BAR, 2); grooveBar(T.night + BAR, 'Am', T.night + 2 * BAR, 1); grooveBar(T.night + 2 * BAR, 'F', T.flop1, 2);
+// Blindgänger: Stopp beim Umkippen, dann trauriges Posaunen-Wah-wah
+[[55, 0.42], [54, 0.42], [53, 0.42], [52, 1.3]].reduce((t0, [m, l]) => { brass(t0, m - 12, l - 0.05, 1.1, 0); return t0 + l; }, T.flop1 + 0.5);
 // Massen-Mail: Groove zurück, Knall, danach Stille mit Grillen
-grooveBar(8, 'C', 10, 2); grooveBar(10, 'G', T.crick, 2); crash(T.bang2, 0.8);
+grooveBar(T.fuse2, 'C', T.fuse2 + BAR, 2); grooveBar(T.fuse2 + BAR, 'G', T.crick, 2); crash(T.bang2, 0.8);
 // Volltreffer: Aufbau mit Wirbel und Zischen, dann Drop
 riser(T.fuse3, T.bang3 - T.fuse3); for (let i = 0; i < 24; i++) { const u = i / 24, tt = T.fuse3 + (T.bang3 - T.fuse3) * (1 - (1 - u) ** 1.6); snare(tt, 0.35 + 0.65 * u); }
 pad(T.fuse3, CH.G7, T.bang3 - T.fuse3 - 0.05, 1.1);
-// Auld Lang Syne (traditionell): Auftakt + vier Takte, Akkorde C | G7 | C | F
+// Auld Lang Syne (traditionell): Auftakt + vier Takte, Akkorde C | G7 | C | F, darüber das große Finale
 const MEL = [[[0, 72, 1.5], [1.5, 72, 0.5], [2, 72, 1], [3, 76, 1]], [[0, 74, 1.5], [1.5, 72, 0.5], [2, 74, 1], [3, 76, 0.5], [3.5, 74, 0.5]], [[0, 72, 1.5], [1.5, 72, 0.5], [2, 76, 1], [3, 79, 1]], [[0, 81, 3], [3, 81, 1]]];
-const PROG = ['C', 'G7', 'C', 'F'];
+const PROG = ['C', 'G7', 'C', 'F'], FIN = T.wax;
 brass(T.bang3 - beat, 67, beat * 0.9, 1);
-PROG.forEach((ch, b) => { const t0 = T.bang3 + b * BAR; grooveBar(t0, ch, T.fin, 2); for (const [qq, m, l] of MEL[b]) { if (t0 + qq * beat < T.fin) { brass(t0 + qq * beat, m, Math.min(l * beat * 0.92, T.fin - (t0 + qq * beat) - 0.02), 1); glock(t0 + qq * beat, m + 12, 0.5); } } pad(t0, CH[ch], BAR * 0.95, 0.8); });
-kick(T.bang3, 1.3); crash(T.bang3, 1.2);
-// Schlussakkord nach vier Takten Auld Lang Syne
-{ const t0 = T.fin; kick(t0, 1.2); crash(t0, 1); [60, 64, 67, 72].forEach((m) => brass(t0, m, 1.6, 0.55)); bass(t0, 36, 1.6, 1); pad(t0, [60, 64, 67, 72], DUR - t0 - 0.9, 1.3); [72, 76, 79, 84, 88].forEach((m, i) => glock(t0 + 0.3 + i * beat * 0.5, m, 0.7)); }
+PROG.forEach((ch, b) => { const t0 = T.bang3 + b * BAR; grooveBar(t0, ch, FIN, 2); for (const [qq, m, l] of MEL[b]) { if (t0 + qq * beat < FIN) { brass(t0 + qq * beat, m, Math.min(l * beat * 0.92, FIN - (t0 + qq * beat) - 0.02), 1); glock(t0 + qq * beat, m + 12, 0.5); } } pad(t0, CH[ch], BAR * 0.95, 0.8); });
+kick(T.bang3, 1.3); crash(T.bang3, 1.2); crash(T.finale, 0.8);
+// Schlussakkord, dann ruhig fürs Wachsgießen; der Hörer klingelt (Marimba-Klingelton), letzter Glockenspiel-Funke
+{ const t0 = FIN; kick(t0, 1.2); crash(t0, 1); [60, 64, 67, 72].forEach((m) => brass(t0, m, 1.4, 0.55)); bass(t0, 36, 1.4, 1); pad(t0 + 0.6, [60, 64, 67, 72], DUR - t0 - 1.4, 1.2); }
+for (let t0 = T.deut; t0 < DUR - 1.2; t0 += beat * 2) [76, 79, 84, 79, 83, 81].forEach((m, i) => marimba(t0 + i * step * 1.33, m, 0.9));
+[72, 76, 79, 84, 88].forEach((m, i) => glock(DUR - 1.6 + i * beat * 0.25, m, 0.6));
 /* Geräusche */
 const SX = {
   fuse: (t0, p, g, len = 1) => { const f = svf(); voice(t0, len, (t) => { f.run(noise(), 4800, 1.1); const cr = rnd() < 0.004 ? 3 : 1; return f.bp * (0.5 + 0.5 * Math.sin(t * 90) ** 2) * cr * Math.min(1, t * 20) * Math.min(1, (len - t) * 10); }, [out(SFX, p, g * 0.6)]); },
@@ -65,6 +71,11 @@ const SX = {
   paper: (t0, p, g) => { const f = svf(); voice(t0, 0.22, (t) => { f.run(noise(), 3500, 0.6); return f.bp * Math.sin(Math.PI * t / 0.22) * (0.6 + 0.4 * Math.sin(t * 120)) * 0.5; }, [out(SFX, p, g)]); },
   cricket: (t0, p, g) => { for (let k = 0; k < 3; k++) voice(t0 + k * 0.16, 0.1, (t) => Math.sin(TAU * 4600 * t) * (0.5 + 0.5 * Math.sin(TAU * 45 * t)) * Math.sin(Math.PI * t / 0.1) * 0.35, [out(SFX, p, g), out(REV, 0, 0.05)]); },
   thud: (t0, p, g) => { let ph = 0; voice(t0, 0.3, (t) => { ph += TAU * (90 * Math.exp(-t * 8) + 40) / SR; return Math.sin(ph) * Math.exp(-t * 14) * 0.9 + noise() * Math.exp(-t * 60) * 0.3; }, [out(SFX, p, g)]); },
+  launch: (t0, p, g, len = 0.5) => { let ph = 0; voice(t0, len, (t) => { const u = t / len; ph += TAU * (900 + 1800 * u) / SR; return Math.sin(ph) * 0.18 * Math.min(1, t * 20) * (0.5 + 0.5 * u); }, [out(SFX, p, g)]); },
+  burst: (t0, p, g) => SX.bang(t0, p, g * 0.55, 0.8),
+  pour: (t0, p, g) => { const f = svf(); voice(t0, 0.35, (t) => { f.run(noise(), 1200, 2); return f.bp * Math.sin(Math.PI * t / 0.35) * 0.4; }, [out(SFX, p, g)]); },
+  splash: (t0, p, g) => { let ph = 0; const f = svf(); voice(t0, 0.5, (t) => { ph += TAU * (260 + 700 * Math.exp(-t * 14)) / SR; f.run(noise(), 2500, 0.8); return Math.sin(ph) * Math.exp(-t * 12) * 0.6 + f.bp * Math.exp(-t * 9) * 0.5; }, [out(SFX, p, g), out(REV, 0, 0.12)]); },
+  boing: (t0, p, g) => { let ph = 0; voice(t0, 0.6, (t) => { ph += TAU * (180 + 120 * Math.sin(t * 40) * Math.exp(-t * 5) + 200 * t) / SR; return Math.sin(ph) * Math.exp(-t * 4) * 0.5; }, [out(SFX, p, g)]); },
   plopp: (t0, p, g) => { let ph = 0; voice(t0, 0.18, (t) => { ph += TAU * (500 * Math.exp(-t * 18) + 140) / SR; return Math.sin(ph) * Math.exp(-t * 22) * 0.8 + noise() * Math.exp(-t * 200) * 0.3; }, [out(SFX, p, g), out(REV, 0, 0.1)]); },
 };
 for (const c of TL.CUES) SX[c.sfx](c.t, c.pan || 0, 0.6, c.len);
