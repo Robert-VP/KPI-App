@@ -1,7 +1,7 @@
 // node scripts/music_silvester.mjs [--timeline templates/silvester/timeline.mjs] [--out out/music_silvester.wav]
 // Silvester-Reel: Party-House in C-Dur (120 BPM) mit Comedy-Timing. Ticken zum Einstieg, Stopp beim Blindgänger mit traurigem
 // Posaunen-„Wah-wah-wah-waaah“, Stille mit Grillen nach der Massen-Mail, Aufbau mit Trommelwirbel und Zischen, beim Volltreffer
-// Drop mit „Auld Lang Syne“ (traditionell, gemeinfrei) als Blechbläser-Lead, Pause für den Spätzünder, Schlussakkord. Alles synthetisiert.
+// Drop mit „Auld Lang Syne“ (traditionell, gemeinfrei) als Blechbläser-Lead, Schlussakkord. Alles synthetisiert.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -50,9 +50,9 @@ pad(T.fuse3, CH.G7, T.bang3 - T.fuse3 - 0.05, 1.1);
 const MEL = [[[0, 72, 1.5], [1.5, 72, 0.5], [2, 72, 1], [3, 76, 1]], [[0, 74, 1.5], [1.5, 72, 0.5], [2, 74, 1], [3, 76, 0.5], [3.5, 74, 0.5]], [[0, 72, 1.5], [1.5, 72, 0.5], [2, 76, 1], [3, 79, 1]], [[0, 81, 3], [3, 81, 1]]];
 const PROG = ['C', 'G7', 'C', 'F'];
 brass(T.bang3 - beat, 67, beat * 0.9, 1);
-PROG.forEach((ch, b) => { const t0 = T.bang3 + b * BAR; grooveBar(t0, ch, T.late, 2); for (const [qq, m, l] of MEL[b]) { if (t0 + qq * beat < T.late) { brass(t0 + qq * beat, m, Math.min(l * beat * 0.92, T.late - (t0 + qq * beat) - 0.02), 1); glock(t0 + qq * beat, m + 12, 0.5); } } pad(t0, CH[ch], BAR * 0.95, 0.8); });
+PROG.forEach((ch, b) => { const t0 = T.bang3 + b * BAR; grooveBar(t0, ch, T.fin, 2); for (const [qq, m, l] of MEL[b]) { if (t0 + qq * beat < T.fin) { brass(t0 + qq * beat, m, Math.min(l * beat * 0.92, T.fin - (t0 + qq * beat) - 0.02), 1); glock(t0 + qq * beat, m + 12, 0.5); } } pad(t0, CH[ch], BAR * 0.95, 0.8); });
 kick(T.bang3, 1.3); crash(T.bang3, 1.2);
-// Spätzünder: Pause, dann Schlussakkord
+// Schlussakkord nach vier Takten Auld Lang Syne
 { const t0 = T.fin; kick(t0, 1.2); crash(t0, 1); [60, 64, 67, 72].forEach((m) => brass(t0, m, 1.6, 0.55)); bass(t0, 36, 1.6, 1); pad(t0, [60, 64, 67, 72], DUR - t0 - 0.9, 1.3); [72, 76, 79, 84, 88].forEach((m, i) => glock(t0 + 0.3 + i * beat * 0.5, m, 0.7)); }
 /* Geräusche */
 const SX = {

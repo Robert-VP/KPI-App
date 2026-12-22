@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bash scripts/silvester.sh [formate …] — Silvester-Reel „Drei Raketen für 2027“ (templates/silvester), 60 fps, 27 s.
+# bash scripts/silvester.sh [formate …] — Silvester-Reel „Drei Raketen für 2027“ (templates/silvester), 60 fps, 26 s.
 #   Standard: 1080x1920 (Instagram) und 1080x1350 (LinkedIn) → out/silvester_raketen_<instagram|linkedin>_<format>.mp4
 set -euo pipefail
 cd "$(dirname "$0")/.."

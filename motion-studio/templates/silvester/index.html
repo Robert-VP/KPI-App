@@ -21,7 +21,7 @@ import { T, TXT, DUR } from './timeline.mjs';
 /* ============================================================
    Silvester-Reel in der VP-CI (9:16 und 4:5): drei Raketen in Sektflaschen. Stellenanzeige = Blindgänger,
    Massen-Mail = Knall mit Umschlag-Regen und Grillen, Direktansprache = Volltreffer, Dreiecke formen „2027“.
-   Pointe: die Stellenanzeige zündet am Ende doch noch – als Spätzünder. window.seek(t) ist eine reine Funktion der Zeit.
+   Schluss „Guten Rutsch!“. window.seek(t) ist eine reine Funktion der Zeit.
    ============================================================ */
 const c = document.getElementById('c'), ctx = c.getContext('2d');
 const W = window.innerWidth, H = window.innerHeight; c.width = W; c.height = H;
@@ -41,7 +41,7 @@ function headline(str, x, y, px, maxW, t0, out = 0) {
   const lines = wrap(str, maxW, 800, px); lines.forEach((l, i) => { const s = st(t0 + i * 0.1, 130); if (s <= 0) return; const yy = y + i * px * 1.12; ctx.save(); ctx.beginPath(); ctx.rect(0, yy - px * 1.05, W, px * 1.35); ctx.clip();
     ctx.translate(0, (1 - s) * px * 1.1 - out * px * 1.3); const last = i === lines.length - 1; ctx.font = `800 ${px}px ${FF}`; ctx.letterSpacing = `${-1 * U}px`; const w = ctx.measureText(l).width;
     if (last && lines.length > 1) { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, CI.navy); g.addColorStop(1, CI.steel); ctx.fillStyle = g; } else ctx.fillStyle = CI.ink; ctx.fillText(l, x, yy); ctx.letterSpacing = '0px';
-    if (last) { const d = sp(t0 + 0.45, 320, 18); if (d > 0) { ctx.save(); ctx.translate(x + w + px * 0.14, yy - px * 0.08); ctx.scale(Math.max(0.001, d), Math.max(0.001, d)); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(0, 0, px * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } }
+    if (last && !/[!?.…]$/.test(l)) { const d = sp(t0 + 0.45, 320, 18); if (d > 0) { ctx.save(); ctx.translate(x + w + px * 0.14, yy - px * 0.08); ctx.scale(Math.max(0.001, d), Math.max(0.001, d)); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(0, 0, px * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } }
     ctx.restore(); }); return lines.length;
 }
 function tri(x, y, s, up, rot = 0) { const hw = s / 2, hh = s * 0.433; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.beginPath(); if (up) { ctx.moveTo(0, -hh); ctx.lineTo(-hw, hh); ctx.lineTo(hw, hh); } else { ctx.moveTo(0, hh); ctx.lineTo(-hw, -hh); ctx.lineTo(hw, -hh); } ctx.fill(); ctx.restore(); }
@@ -57,12 +57,14 @@ const S = TALL ? 1.3 : 0.9, TOP = (TALL ? 330 : 300) * U, GY = H - (TALL ? 380 :
 const COLX = [W * 0.2, W * 0.5, W * 0.8], NECK = 250 * S * U, BODY = 165 * S * U, BW = 38 * S * U, STICK = 230 * S * U;
 const REST = (i) => ({ x: COLX[i], y: GY - NECK - 8 * S * U });   // Unterkante des Raketenkörpers in der Flasche
 const ROCKET = [{ body: '#9AA6B4', cone: '#C9D2DC', band: '#DCE2E8' }, { body: CI.steel, cone: CI.hell, band: '#FFFFFF' }, { body: CI.navy, cone: CI.gold, band: CI.gold }];
-function bottle(x) { const s = S * U, y0 = GY; ctx.save(); ctx.translate(x, y0);
+function bottle(x, i) { const s = S * U, y0 = GY; ctx.save(); ctx.translate(x, y0);
   ctx.fillStyle = 'rgba(15,53,86,0.10)'; ctx.beginPath(); ctx.ellipse(0, 4 * s, 70 * s, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = CI.navy; ctx.beginPath(); ctx.moveTo(-46 * s, 0); ctx.lineTo(-46 * s, -140 * s); ctx.bezierCurveTo(-46 * s, -185 * s, -16 * s, -185 * s, -16 * s, -205 * s); ctx.lineTo(-15 * s, -250 * s); ctx.lineTo(15 * s, -250 * s); ctx.lineTo(16 * s, -205 * s); ctx.bezierCurveTo(16 * s, -185 * s, 46 * s, -185 * s, 46 * s, -140 * s); ctx.lineTo(46 * s, 0); ctx.closePath(); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(-34 * s, -150 * s, 10 * s, 130 * s, 5 * s); ctx.fill();
   ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.moveTo(-17 * s, -250 * s); ctx.lineTo(17 * s, -250 * s); ctx.lineTo(19 * s, -195 * s); ctx.lineTo(-19 * s, -195 * s); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#FFFFFF'; rr(-38 * s, -118 * s, 76 * s, 62 * s, 8 * s); ctx.fill(); ctx.fillStyle = CI.gold; [[-14, -94, 1], [0, -94, 0], [14, -94, 1], [-7, -80, 0], [7, -80, 1]].forEach(([xx, yy, up]) => tri(xx * s, yy * s, 13 * s, up));
+  ctx.fillStyle = '#FFFFFF'; rr(-38 * s, -118 * s, 76 * s, 62 * s, 8 * s); ctx.fill();
+  if (i === 2) { const px = 27 * s, parts = [['V', CI.navy], ['&', CI.gold], ['P', CI.navy]]; ctx.font = `800 ${px}px ${FF}`; ctx.letterSpacing = `${-0.5 * s}px`; const ws = parts.map(([c]) => ctx.measureText(c).width), tw = ws.reduce((a, b) => a + b, 0); let xx = -tw / 2; parts.forEach(([ch, col], k) => { ctx.fillStyle = col; ctx.fillText(ch, xx, -87 * s + px * 0.36); xx += ws[k]; }); ctx.letterSpacing = '0px'; ctx.fillStyle = CI.gold; rr(-16 * s, -71 * s, 32 * s, 4 * s, 2 * s); ctx.fill(); }
+  else { ctx.fillStyle = CI.gold; [[-14, -94, 1], [0, -94, 0], [14, -94, 1], [-7, -80, 0], [7, -80, 1]].forEach(([xx, yy, up]) => tri(xx * s, yy * s, 13 * s, up)); }
   ctx.restore(); }
 // Rakete im lokalen System: Ursprung = Unterkante Körper, „oben“ = −y; rot dreht um den Ursprung
 function rocket(i, x, y, rot, stick = true) { const s = S * U, col = ROCKET[i]; ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
@@ -81,15 +83,13 @@ const GLUT = [CI.gold, '#FFFFFF', CI.gold, CI.goldL, CI.crimson];
 function puff(x, y, t0, n = 6, big = 1) { const u = t - t0; if (u < 0 || u > 1.6) return; for (let k = 0; k < n; k++) { const a = hash(k * 9 + t0) * Math.PI * 2, d = (20 + 40 * hash(k * 3 + t0)) * U * big * eOut(u * 1.5);
   ctx.globalAlpha = 0.35 * (1 - u / 1.6); ctx.fillStyle = '#B9C2CC'; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6 - u * 30 * U, (18 + 18 * hash(k)) * U * big * (0.6 + u), 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
 
-/* ---------- Rakete 1: Blindgänger, später Spätzünder ---------- */
+/* ---------- Rakete 1: Blindgänger ---------- */
 const LIE = { x: COLX[0] + 40 * S * U, y: GY + 6 * S * U, rot: -Math.PI / 2 - 0.06 };
 function pose1(tt) { const R = REST(0);
   if (tt < T.lift1) { const sh = tt > T.fuse1 ? Math.sin(tt * 60) * 1.5 * U : 0; return { x: R.x + sh, y: R.y, rot: 0, stick: true }; }
   if (tt < T.flop1) { const u = (tt - T.lift1) / (T.flop1 - T.lift1), h = Math.sin(Math.min(1, u * 1.3) * Math.PI * 0.5) * 120 * S * U; return { x: R.x + Math.sin(tt * 18) * 6 * U, y: R.y - h, rot: Math.sin(tt * 22) * 0.12 * (1 - u * 0.3), stick: true }; }
-  if (tt < T.late) { const u = clamp((tt - T.flop1) / 0.5), f = eIn(u), b = u >= 1 ? Math.abs(Math.sin((tt - T.flop1 - 0.5) * 14)) * Math.exp(-(tt - T.flop1 - 0.5) * 8) * 14 * U : 0;
+  { const u = clamp((tt - T.flop1) / 0.5), f = eIn(u), b = u >= 1 ? Math.abs(Math.sin((tt - T.flop1 - 0.5) * 14)) * Math.exp(-(tt - T.flop1 - 0.5) * 8) * 14 * U : 0;
     return { x: lerp(R.x, LIE.x, f), y: lerp(R.y - 120 * S * U, LIE.y, f) - b, rot: lerp(0, LIE.rot, ease(u)), stick: true }; }
-  const u = clamp((tt - (T.late + 0.25)) / (T.latePop - T.late - 0.25)), sh = tt < T.late + 0.25 ? Math.sin(tt * 70) * 2 * U : 0;   // Spätzünder: richtet sich auf und hüpft schwach nach oben
-  return { x: lerp(LIE.x, LIE.x + 60 * U, u) + Math.sin(tt * 26) * 10 * U * u, y: LIE.y - eOut(u) * 230 * S * U + sh, rot: lerp(LIE.rot, 0.25 * Math.sin(tt * 20), ease(u * 1.6)), stick: true };
 }
 /* ---------- Rakete 2 und 3: Flugbahnen ---------- */
 function pose2(tt) { const R = REST(1); if (tt < T.lift2) return { x: R.x + (tt > T.fuse2 ? Math.sin(tt * 60) * 1.5 * U : 0), y: R.y, rot: 0 }; const u = clamp((tt - T.lift2) / (T.bang2 - T.lift2));
@@ -116,13 +116,13 @@ function makeShards() { const fpx = (TALL ? 330 : 250) * U, cell = (TALL ? 17 : 
     return { ...p, s: cell * 0.98, a, v: (250 + 950 * Math.sqrt(hash(i * 5.1))) * U, spin: (hash(i * 6.3) - 0.5) * 14, del: hash(i * 8.9) * 0.35, col, gl: hash(i * 2.2) }; }); }
 function shards() { const u = t - T.bang3; if (u < 0) return;
   if (u < 0.6) { ctx.globalAlpha = (1 - u / 0.6) * 0.8; ctx.strokeStyle = CI.gold; ctx.lineWidth = 10 * U * (1 - u / 0.6); ctx.beginPath(); ctx.arc(BURST.x, BURST.y, eOut(u / 0.6) * 420 * U, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
+  const uf = t - T.fin; if (uf > 0 && uf < 0.9) { ctx.globalAlpha = (1 - uf / 0.9) * 0.7; ctx.strokeStyle = CI.gold; ctx.lineWidth = 8 * U * (1 - uf / 0.9); ctx.beginPath(); ctx.arc(BURST.x, BURST.y, 200 * U + eOut(uf / 0.9) * 360 * U, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
   const pulse = t > T.fin ? 1 + 0.08 * Math.exp(-(t - T.fin) * 5) * Math.sin((t - T.fin) * 18) : 1;
   for (const p of SH) { const k = 2.2, d = (1 - Math.exp(-k * u)) / k, bx = BURST.x + Math.cos(p.a) * p.v * d, by = BURST.y + Math.sin(p.a) * p.v * d + 140 * U * u * u, f = ease((t - T.form - p.del) / 0.9);
     const tx = BURST.x + (p.x - BURST.x) * pulse, ty = BURST.y + (p.y - BURST.y) * pulse, x = lerp(bx, tx, f), y = lerp(by, ty, f), rot = p.spin * Math.min(u, 2) * (1 - f);
     const tw = f >= 1 ? 0.82 + 0.18 * Math.sin(t * 5 + p.gl * 30) : 1, flash = u > 0.3 && u < 1.6 && Math.sin(t * 40 + p.gl * 90) > 0.93;
     ctx.globalAlpha = clamp(u * 12) * tw; ctx.fillStyle = flash ? '#FFFFFF' : p.col; tri(x, y, p.s * (0.75 + 0.25 * f), p.up, rot); } ctx.globalAlpha = 1; }
-function lateBurst() { const u = t - T.latePop; if (u < 0 || u > 1.8) return; const P = pose1(T.latePop - 1e-3); for (let k = 0; k < 13; k++) { const a = -Math.PI / 2 + (k - 6) * 0.42, v = (150 + 90 * hash(k)) * U, d = (1 - Math.exp(-3 * u)) / 3;
-  ctx.globalAlpha = clamp((1.8 - u) / 0.8); ctx.fillStyle = k === 6 ? CI.gold : '#9AA6B4'; tri(P.x + Math.cos(a) * v * d, P.y - BODY + Math.sin(a) * v * d + 200 * U * u * u, 18 * U, k % 2 === 0, u * 3); } ctx.globalAlpha = 1; }
+
 
 /* ---------- Texte ---------- */
 const CAPS = [[T.hook, TXT.hook], [T.cap1, TXT.cap1], [T.cap2, TXT.cap2], [T.cap3, TXT.cap3], [T.end, TXT.end]], HPX = (TALL ? 74 : 60) * U;
@@ -134,8 +134,6 @@ function chips() { const px = (TALL ? 30 : 24) * U, fo = 1 - ease((t - (T.end + 
     const win = i === 2 && t > T.bang3, dud = i === 0 && t > T.flop1 + 0.4, mass = i === 1 && t > T.bang2 + 0.4; ctx.save(); ctx.globalAlpha = clamp(s * 2) * fo; ctx.translate(COLX[i], y); ctx.scale(Math.min(1.05, s), Math.min(1.05, s)); ctx.translate(-COLX[i], -y);
     ctx.fillStyle = win ? CI.goldL : CI.chip; rr(x, y, w, h, Math.min(h / 2, 28 * U)); ctx.fill(); if (act === i || win) { ctx.strokeStyle = CI.gold; ctx.lineWidth = 3 * U; ctx.stroke(); }
     lines.forEach((ln, j) => text(ln, COLX[i], y + 13 * U + px * 0.95 + j * px * 1.2, 700, px, dud || mass ? CI.grau : CI.navy, 'center')); ctx.restore(); } }
-function lateChip() { const s = sp(T.latePop + 0.1, 260, 14); if (s <= 0) return; const P = pose1(T.latePop - 1e-3), px = (TALL ? 30 : 26) * U; ctx.font = `800 ${px}px ${FF}`; const w = ctx.measureText(TXT.late + ' …').width + 48 * U, h = px + 30 * U, x = clamp(P.x + 50 * U, M * 0.6, W - M * 0.6 - w), y = P.y - BODY * 0.4 - h / 2;
-  ctx.save(); ctx.globalAlpha = clamp(s * 2); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.05); ctx.scale(Math.min(1.08, s), Math.min(1.08, s)); ctx.fillStyle = CI.navy; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill(); text(TXT.late + ' …', 0, px * 0.36, 800, px, '#FFFFFF', 'center'); ctx.restore(); }
 function footer() { const fs = sp(T.end + 0.4, 120, 18), fh = (TALL ? 150 : 130) * U, fy = H - fh * Math.min(1, fs); if (fs <= 0) return; const g = ctx.createLinearGradient(0, H - fh, W, H); g.addColorStop(0, '#0A1626'); g.addColorStop(0.55, '#0E2A45'); g.addColorStop(1, '#0F3D63'); ctx.fillStyle = g; ctx.fillRect(0, fy, W, fh);
   text(TXT.web, M, fy + fh * 0.45, 700, 34 * U, '#FFFFFF'); text('Ahlen · Stuttgart · Personalberatung seit 1992', M, fy + fh * 0.72, 400, 22 * U, 'rgba(255,255,255,0.6)');
   ctx.font = `700 ${30 * U}px ${FF}`; const cw = ctx.measureText(TXT.claim).width; text(TXT.claim, W - M - cw - 14 * U, fy + fh * 0.45, 700, 30 * U, '#FFFFFF'); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(W - M - 6 * U, fy + fh * 0.45 - 5 * U, 6 * U, 0, Math.PI * 2); ctx.fill(); }
@@ -151,16 +149,15 @@ function seek(time) {
   if (t < T.lift2) { const p = pose2(t); ctx.save(); ctx.globalAlpha = intro(1); rocket(1, p.x, p.y + (1 - intro(1)) * 80 * U, p.rot); ctx.restore(); }
   if (t < T.lift3) { const p = pose3(t); ctx.save(); ctx.globalAlpha = intro(2); rocket(2, p.x, p.y + (1 - intro(2)) * 80 * U, p.rot); ctx.restore(); }
   if (t < T.flop1) { const p = pose1(t); ctx.save(); ctx.globalAlpha = intro(0); rocket(0, p.x, p.y + (1 - intro(0)) * 80 * U, p.rot); ctx.restore(); }
-  COLX.forEach((x, i) => { const s = sp(T.hook + 0.2 + i * 0.1, 220, 16); if (s <= 0) return; ctx.save(); ctx.translate(x, GY); ctx.scale(1, Math.min(1.04, s)); ctx.translate(-x, -GY); ctx.globalAlpha = clamp(s * 3); bottle(x); ctx.restore(); });
+  COLX.forEach((x, i) => { const s = sp(T.hook + 0.2 + i * 0.1, 220, 16); if (s <= 0) return; ctx.save(); ctx.translate(x, GY); ctx.scale(1, Math.min(1.04, s)); ctx.translate(-x, -GY); ctx.globalAlpha = clamp(s * 3); bottle(x, i); ctx.restore(); });
   chips();
   // Zündschnüre und Flüge
   sparks(tail(pose1), T.fuse1, T.flop1 - 0.15, 45, 0.45, 90, GLUT, 11, 0.8); puff(LIE.x - 80 * U, LIE.y - 10 * U, T.flop1 + 0.45, 7, 1);
   sparks(tail(pose2), T.fuse2, T.bang2, 55, 0.5, 110, GLUT, 22); sparks(tail(pose3), T.fuse3, T.bang3, 70, 0.6, 130, GLUT, 33, 1.2);
   if (t >= T.lift2 && t < T.bang2) { const p = pose2(t); rocket(1, p.x, p.y, p.rot); }
   if (t >= T.lift3 && t < T.bang3) { const p = pose3(t); rocket(2, p.x, p.y, p.rot); }
-  if (t >= T.flop1 && t < T.latePop) { const p = pose1(t); rocket(0, p.x, p.y, p.rot); }
-  if (t >= T.late) sparks(tail(pose1), T.late, T.latePop, 40, 0.4, 70, ['#9AA6B4', CI.gold, '#C9D2DC'], 44, 0.7);
-  envelopes(); crickets(); shards(); lateBurst(); lateChip();
+  if (t >= T.flop1) { const p = pose1(t); rocket(0, p.x, p.y, p.rot); }
+  envelopes(); crickets(); shards();
   ctx.setTransform(1, 0, 0, 1, 0, 0); footer();
 }
 await Promise.all(['400', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Inter`))); await logo.decode().catch(() => {});
