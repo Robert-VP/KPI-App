@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Weihnachtskarte</title>
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 400; src: url('../../assets/vp-tools/font/inter-400.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 600; src: url('../../assets/vp-tools/font/inter-600.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 700; src: url('../../assets/vp-tools/font/inter-700.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 800; src: url('../../assets/vp-tools/font/inter-800.ttf'); }
+  html, body { margin: 0; background: #0F3556; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import { clamp, lerp, spring, springType, hash } from '../../lib/motion.js';
+import { T, TXT, DUR } from './timeline.mjs';
+
+/* ============================================================
+   Weihnachtskarte als Reel (9:16 und 4:5) in der VP-CI: weißes Linien-Ornament auf Marine-Verlauf baut sich Strich für Strich auf,
+   Medaillon mit Strahlenkranz, V&P-Logo auf weißem Kreis, „Frohe Weihnachten“. Gold nur als Akzent (Sterne, einzelne Dreiecke).
+   Das Ornament wird in einer eigenen Ebene gezeichnet, damit der Glanz am Ende nur über die Linien läuft.
+   window.seek(t) ist eine reine Funktion der Zeit.
+   ============================================================ */
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const W = window.innerWidth, H = window.innerHeight; c.width = W; c.height = H;
+const U = Math.min(W, H) / 1080, TALL = H > W * 1.5, FF = "'Inter', Arial, sans-serif";
+const CI = { navy: '#0F3556', steel: '#2E6FB2', gold: '#E8C33C', goldL: '#FBF3D6', hell: '#8FB4D6' }, WHITE = 'rgba(236,243,250,0.95)';
+const LC = document.createElement('canvas'); LC.width = W; LC.height = H; const L = LC.getContext('2d');
+const logo = new Image(); logo.src = '../../assets/vp-tools/logo/logo-hell.png';
+let t = 0, o = L;
+const ease = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }, eOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const pr = (t0, d) => ease((t - t0) / d), pop = (t0, k = 260, d = 15) => Math.max(0, spring(t - t0, k, d));
+
+/* ---------- Karte: Entwurfsraster 600 × 870, Mitte x = 0 ---------- */
+const CARD_H = (TALL ? 1100 : 900) * U, k = CARD_H / 870, CX = W / 2, CT = (TALL ? 285 : 138) * U, LW = (TALL ? 2.5 : 2.2) * U;
+const X = (x) => CX + x * k, Y = (y) => CT + y * k, MC = 470;   // Mittelpunkt des Medaillons
+function poly(pts, p) { if (p <= 0) return; let tot = 0; const sg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); sg.push(l); tot += l; }
+  let rem = tot * Math.min(1, p); o.beginPath(); o.moveTo(X(pts[0][0]), Y(pts[0][1])); for (let i = 1; i < pts.length && rem > 0; i++) { const l = sg[i - 1], f = l > 0 ? Math.min(1, rem / l) : 1; o.lineTo(X(lerp(pts[i - 1][0], pts[i][0], f)), Y(lerp(pts[i - 1][1], pts[i][1], f))); rem -= l; } o.stroke(); }
+const line = (x1, y1, x2, y2, p) => poly([[x1, y1], [x2, y2]], p);
+const curve = (fn, n = 40) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+const mir = (fn) => { fn(1); fn(-1); };   // symmetrisch links/rechts
+function icon(x, y, s, fn, col = WHITE) { if (s <= 0.001) return; o.save(); o.translate(X(x), Y(y)); o.scale(s * k, s * k); o.lineWidth = LW / (s * k); o.strokeStyle = col; o.fillStyle = col; fn(); o.restore(); }
+/* Symbole in Rastereinheiten */
+const star5 = (r, fill) => () => { o.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; o.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } o.closePath(); fill ? o.fill() : o.stroke(); };
+const sparkle = (r) => () => { o.beginPath(); for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? r * 0.22 : r; o.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } o.closePath(); o.stroke(); };
+const flake = (r) => () => { o.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, ca = Math.cos(a), sa = Math.sin(a); o.moveTo(0, 0); o.lineTo(ca * r, sa * r); for (const f of [0.5, 0.75]) { const bx = ca * r * f, by = sa * r * f, b = r * 0.28 * (f === 0.5 ? 1 : 0.7); o.moveTo(bx, by); o.lineTo(bx + Math.cos(a + 0.8) * b, by + Math.sin(a + 0.8) * b); o.moveTo(bx, by); o.lineTo(bx + Math.cos(a - 0.8) * b, by + Math.sin(a - 0.8) * b); } } o.stroke(); };
+const tri = (r, up, fill) => () => { const h = r * 0.866; o.beginPath(); if (up) { o.moveTo(0, -h * 0.66); o.lineTo(-r / 2, h * 0.34); o.lineTo(r / 2, h * 0.34); } else { o.moveTo(0, h * 0.66); o.lineTo(-r / 2, -h * 0.34); o.lineTo(r / 2, -h * 0.34); } o.closePath(); fill ? o.fill() : o.stroke(); };
+const dotC = (r, fill) => () => { o.beginPath(); o.arc(0, 0, r, 0, Math.PI * 2); fill ? o.fill() : o.stroke(); };
+const bauble = (r, len) => () => { o.beginPath(); o.moveTo(0, -len); o.lineTo(0, -r - 4); o.stroke(); o.strokeRect(-r * 0.35, -r - 4, r * 0.7, 4); o.beginPath(); o.arc(0, 0, r, 0, Math.PI * 2); o.stroke(); o.beginPath(); o.arc(0, 0, r * 0.6, Math.PI * 1.1, Math.PI * 1.45); o.stroke(); };
+const gift = (r) => () => { o.strokeRect(-r, -r * 0.8, 2 * r, 1.6 * r); o.strokeRect(-r * 1.1, -r * 0.8 - r * 0.35, 2.2 * r, r * 0.35); o.beginPath(); o.moveTo(0, -r * 1.15); o.lineTo(0, r * 0.8); o.stroke(); o.beginPath(); o.ellipse(-r * 0.32, -r * 1.35, r * 0.32, r * 0.2, -0.4, 0, Math.PI * 2); o.stroke(); o.beginPath(); o.ellipse(r * 0.32, -r * 1.35, r * 0.32, r * 0.2, 0.4, 0, Math.PI * 2); o.stroke(); };
+
+/* ---------- Ornament ---------- */
+const SNOW = [[150, 118, 'f', 15], [240, 168, 's', 11], [108, 222, 'd', 3.5], [205, 262, 'f', 12], [262, 330, 's', 9], [232, 418, 'd', 3.5], [252, 562, 'f', 13], [212, 655, 's', 10], [128, 690, 'd', 3.5], [258, 742, 'd', 3], [92, 150, 'tg', 13], [168, 335, 't', 11], [75, 252, 'd', 3], [178, 200, 'd', 2.5], [270, 470, 't', 9], [225, 505, 'd', 2.5]];
+function ornament() { o.lineWidth = LW; o.strokeStyle = WHITE; o.lineCap = 'round'; o.lineJoin = 'round';
+  // 1) Mittelsäule oben: Stern, Querbalken, Schienen, gestapelte VP-Dreiecke, Zickzack
+  icon(0, 36, pop(T.col, 300, 14), star5(17, true), CI.gold);
+  { const p = pr(T.col + 0.2, 0.5); line(0, 62, 40, 62, p); line(0, 62, -40, 62, p); line(0, 68, 26, 68, p); line(0, 68, -26, 68, p); }
+  mir((s) => line(30 * s, 68, 30 * s, 300, pr(T.col + 0.3, 1.0)));
+  for (let i = 0; i < 8; i++) icon(0, 92 + i * 26, pop(T.col + 0.4 + i * 0.1), tri(20, i % 2 === 0, i === 3), i === 3 ? CI.gold : WHITE);
+  mir((s) => poly(curve((u) => [s * (46 + (Math.floor(u * 36) % 2 ? 6 : 0)), 72 + u * 216], 36), pr(T.col + 0.6, 1.0)));
+  poly([[-30, 300], [0, 324], [30, 300]], pr(T.col + 1.2, 0.3));
+  // 2) Oberkante, Wimpel-Diagonalen, Girlanden mit Kugeln
+  mir((s) => line(0, 0, 300 * s, 0, pr(T.gable, 0.8)));
+  mir((s) => { line(62 * s, 150, 300 * s, 62, pr(T.gable + 0.2, 0.8)); line(62 * s, 166, 300 * s, 78, pr(T.gable + 0.3, 0.8)); });
+  mir((s) => { poly(curve((u) => [s * lerp(70, 292, u), 6 + Math.sin(u * Math.PI) * 44], 30), pr(T.gable + 0.4, 0.9));
+    [[0.25, 16, 8], [0.5, 22, 10], [0.75, 16, 8]].forEach(([u, len, r], j) => icon(s * lerp(70, 292, u), 6 + Math.sin(u * Math.PI) * 44 + len + r, pop(T.gable + 0.9 + j * 0.12), bauble(r, len + r), j === 1 ? CI.gold : WHITE)); });
+  // 3) Rahmen mit Eckpunkten, innerer feiner Rahmen
+  mir((s) => { line(300 * s, 0, 300 * s, 870, pr(T.frame, 1.0)); line(300 * s, 870, 0, 870, pr(T.frame + 0.8, 0.6)); });
+  o.save(); o.globalAlpha = 0.45; mir((s) => { line(286 * s, 14, 286 * s, 856, pr(T.frame + 0.4, 1.0)); line(286 * s, 856, 0, 856, pr(T.frame + 1.1, 0.5)); line(286 * s, 14, 0, 14, pr(T.frame + 0.4, 0.6)); }); o.restore();
+  mir((s) => { icon(300 * s, 0, pop(T.frame), () => { dotC(9)(); dotC(3, true)(); }); icon(300 * s, 870, pop(T.frame + 1.0), () => { dotC(9)(); dotC(3, true)(); }); });
+  // 4) Unten: Tannenbaum aus Dreiecken, Schmuckleisten
+  [[668, 722, 92], [702, 772, 132], [742, 822, 172]].forEach(([a, b, w], j) => poly([[0, a], [-w / 2, b], [w / 2, b], [0, a]], pr(T.bottom + j * 0.25, 0.6)));
+  { const p = pr(T.bottom + 0.8, 0.4); poly([[-12, 822], [-12, 846], [12, 846], [12, 822]], p); line(0, 846, 70, 846, p); line(0, 846, -70, 846, p); }
+  icon(0, 652, pop(T.bottom + 1.0, 300, 14), star5(13, true), CI.gold);
+  mir((s) => { line(110 * s, 600, 270 * s, 600, pr(T.bottom + 0.3, 0.7)); icon(270 * s, 600, pop(T.bottom + 0.9), dotC(5)); icon(150 * s, 600, pop(T.bottom + 0.8), tri(12, true, true)); icon(190 * s, 600, pop(T.bottom + 0.85), dotC(4)); });
+  // 5) Ecken unten: Viertelbögen, Geschenke
+  [40, 60, 80].forEach((r, j) => { arcP(-300, 870, r, -Math.PI / 2, 0, pr(T.corners + j * 0.12, 0.6)); arcP(300, 870, r, -Math.PI / 2, -Math.PI, pr(T.corners + j * 0.12, 0.6)); });
+  mir((s) => icon(178 * s, 812, pop(T.corners + 0.45), gift(20)));
+  icon(-108, 818, pop(T.corners + 0.6), tri(16, true)); icon(108, 818, pop(T.corners + 0.65), tri(16, true));
+  // 6) Schneeflocken, Funkeln, Dreiecke, Punkte (sortiert nach Abstand zur Mitte oben)
+  SNOW.forEach(([x, y, kind, r], j) => mir((s) => { const t0 = T.snow + (j / SNOW.length) * 1.6 + (s < 0 ? 0.06 : 0), tw = t > T.twinkle ? 1 + 0.25 * Math.max(0, Math.sin((t - T.twinkle) * 5 + j)) : 1, sc = pop(t0) * (kind === 's' ? tw : 1);
+    icon(x * s, y, sc, kind === 'f' ? flake(r) : kind === 's' ? sparkle(r) : kind === 'd' ? dotC(r, true) : tri(r, j % 2 === 0, kind === 'tg'), kind === 'tg' ? CI.gold : WHITE); }));
+  // 7) Tannenzweige an den Seiten, Kugeln am Baum
+  mir((s) => { const P = curve((u) => [s * (262 - 34 * u * u), 352 + u * 170], 24); poly(P, pr(T.vines, 0.8));
+    for (let i = 1; i < 9; i++) { const u = i / 9, [x, y] = [s * (262 - 34 * u * u), 352 + u * 170], p = pr(T.vines + 0.3 + i * 0.06, 0.3); line(x, y, x - s * 16, y - 12, p); line(x, y, x + s * 16, y - 12, p); }
+    icon(s * 232, 540, pop(T.vines + 0.9), bauble(9, 18), CI.gold); });
+  [[-22, 748], [26, 712], [-40, 790], [44, 798], [6, 772]].forEach(([x, y], j) => icon(x, y, pop(T.vines + 0.5 + j * 0.1), dotC(5, j === 1)));
+  // 8) Medaillon: gewellter Kreis, Innenring, Strahlenkranz
+  poly(curve((u) => { const a = -Math.PI / 2 + u * Math.PI * 2, r = 136 + 6 * Math.cos(18 * (a + Math.PI / 2)); return [r * Math.cos(a), MC + r * Math.sin(a)]; }, 360), pr(T.medal, 1.1));
+  o.save(); o.globalAlpha = 0.6; arcP(0, MC, 120, -Math.PI / 2, Math.PI * 1.5, pr(T.medal + 0.5, 0.9)); o.restore();
+  for (let i = 0; i < 60; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 60, d = Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))); if (d < 0.2 || Math.PI - d < 0.2) continue; const p = pr(T.rays + (i / 60) * 0.9, 0.25), r1 = 152, r2 = i % 2 ? 164 : 174;
+    line(Math.cos(a) * r1, MC + Math.sin(a) * r1, Math.cos(a) * r2, MC + Math.sin(a) * r2, p); }
+}
+function arcP(cx, cy, r, a0, a1, p) { if (p <= 0) return; o.beginPath(); o.arc(X(cx), Y(cy), r * k, a0, a0 + (a1 - a0) * p, a1 < a0); o.stroke(); }
+
+/* ---------- Hintergrund, Logo, Texte, Schnee ---------- */
+function bg() { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1A4E7E'); g.addColorStop(0.45, '#0F3556'); g.addColorStop(1, '#081626'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const v = ctx.createRadialGradient(W / 2, Y(MC), 0, W / 2, Y(MC), H * 0.7); v.addColorStop(0, 'rgba(46,111,178,0.18)'); v.addColorStop(1, 'rgba(46,111,178,0)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); }
+function medal() { const d = Math.min(1.03, pop(T.disc, 200, 16)); if (d <= 0) return; const R = 108 * k; ctx.save(); ctx.translate(X(0), Y(MC)); ctx.scale(d, d); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = CI.gold; ctx.lineWidth = 3 * U; ctx.beginPath(); ctx.arc(0, 0, R - 9 * k, 0, Math.PI * 2); ctx.globalAlpha = clamp((t - T.disc - 0.3) * 3); ctx.stroke(); ctx.globalAlpha = 1;
+  const l = clamp((t - T.logo) / 0.6), s = 0.9 + 0.1 * eOut(l); if (l > 0 && logo.naturalWidth) { const lh = R * 1.42, lw = lh * logo.naturalWidth / logo.naturalHeight; ctx.globalAlpha = l; ctx.scale(s, s); ctx.drawImage(logo, -lw / 2, -lh / 2 + 2 * k, lw, lh); }
+  ctx.restore(); }
+function texts() { // Wortmarke oben
+  const a = clamp((t - T.top) / 0.6), ny = CT - (TALL ? 92 : 46) * U; if (a > 0) { const px = (TALL ? 46 : 38) * U; ctx.font = `800 ${px}px ${FF}`; ctx.letterSpacing = `${1 * U}px`; const ws = TXT.name.map((s) => ctx.measureText(s).width), tw = ws.reduce((x, y) => x + y, 0); let x = W / 2 - tw / 2;
+    ctx.globalAlpha = a; TXT.name.forEach((s, i) => { ctx.fillStyle = i === 1 ? CI.gold : '#FFFFFF'; ctx.fillText(s, x, ny + (1 - eOut(a)) * 14 * U); x += ws[i]; }); ctx.globalAlpha = 1; ctx.letterSpacing = '0px'; }
+  const ty = CT + CARD_H + (TALL ? 118 : 74) * U, tp = (TALL ? 58 : 46) * U, ta = clamp((t - T.title) / 0.9);
+  if (ta > 0) { ctx.globalAlpha = ta; ctx.font = `700 ${tp}px ${FF}`; ctx.letterSpacing = `${tp * lerp(0.6, 0.28, eOut(ta))}px`; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(TXT.title, W / 2 + tp * lerp(0.6, 0.28, eOut(ta)) / 2, ty); ctx.letterSpacing = '0px'; }
+  const sa = clamp((t - T.sub) / 0.7); if (sa > 0) { ctx.globalAlpha = sa; ctx.font = `italic 400 ${(TALL ? 36 : 30) * U}px ${FF}`; ctx.fillStyle = '#C9D7E6'; ctx.textAlign = 'center'; ctx.fillText(TXT.sub, W / 2, ty + (TALL ? 66 : 50) * U + (1 - eOut(sa)) * 12 * U); }
+  ctx.textAlign = 'left'; ctx.globalAlpha = 1; }
+function snowfall() { const a = clamp((t - T.disc - 0.4) / 1.5); if (a <= 0) return; for (let i = 0; i < 46; i++) { const sp = (28 + 40 * hash(i * 3.3)) * U, y = ((hash(i * 7.1) * H + (t - T.disc) * sp) % (H + 40 * U)) - 20 * U, x = hash(i * 1.9) * W + Math.sin(t * (0.6 + hash(i)) + i) * 18 * U, r = (1.4 + 2.4 * hash(i * 5.7)) * U;
+  ctx.globalAlpha = a * (0.25 + 0.45 * hash(i * 2.2)); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
+// Glanz: schräges Lichtband läuft nur über die Linien der Ornament-Ebene
+function sweep() { const u = (t - T.sweep) / 1.6; if (u <= 0 || u >= 1) return; const x = lerp(-W * 0.6, W * 1.6, ease(u)); L.save(); L.globalCompositeOperation = 'source-atop'; const g = L.createLinearGradient(x - 220 * U, 0, x + 220 * U, H * 0.25);
+  g.addColorStop(0, 'rgba(232,195,60,0)'); g.addColorStop(0.5, 'rgba(251,232,160,0.95)'); g.addColorStop(1, 'rgba(232,195,60,0)'); L.fillStyle = g; L.fillRect(0, 0, W, H); L.restore(); }
+// Funkeln an den goldenen Sternen
+function glint(x, y, t0) { const u = (t - t0) / 0.7; if (u <= 0 || u >= 1) return; const s = Math.sin(u * Math.PI), r = 34 * k * s; ctx.save(); ctx.translate(X(x), Y(y)); ctx.rotate(u * 0.8); ctx.fillStyle = CI.goldL; ctx.globalAlpha = s; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.12 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.fill(); ctx.restore(); }
+
+function seek(time) {
+  t = time; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; bg();
+  const z = 1 + 0.03 * (t / DUR); L.setTransform(1, 0, 0, 1, 0, 0); L.clearRect(0, 0, W, H); L.translate(W / 2, Y(MC)); L.scale(z, z); L.translate(-W / 2, -Y(MC)); o = L; ornament(); L.setTransform(1, 0, 0, 1, 0, 0); sweep();
+  ctx.drawImage(LC, 0, 0);
+  ctx.save(); ctx.translate(W / 2, Y(MC)); ctx.scale(z, z); ctx.translate(-W / 2, -Y(MC)); medal(); glint(0, 36, T.col + 0.15); glint(0, 652, T.bottom + 1.1); glint(0, 36, T.twinkle); glint(0, 652, T.twinkle + 0.5); glint(-150 * 1, MC - 0, 1e9); ctx.restore();
+  snowfall(); texts();
+}
+await Promise.all(['400', '700', '800'].map((w) => document.fonts.load(`${w} 40px Inter`))); await document.fonts.load(`italic 400 40px Inter`); await logo.decode().catch(() => {});
+window.seek = seek; seek(0);
+</script>
+</body>
+</html>
