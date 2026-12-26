@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Guten Rutsch</title>
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 400; src: url('../../assets/vp-tools/font/inter-400.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 600; src: url('../../assets/vp-tools/font/inter-600.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 700; src: url('../../assets/vp-tools/font/inter-700.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 800; src: url('../../assets/vp-tools/font/inter-800.ttf'); }
+  html, body { margin: 0; background: #F4F5F6; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import { clamp, lerp, spring, springType, hash } from '../../lib/motion.js';
+import { T, TXT, DUR } from './timeline.mjs';
+
+/* ============================================================
+   „Guten Rutsch“-Reel in der VP-CI (9:16 und 4:5), heller Look der Stellenanzeigen: Logo oben links, Dreiecksmotiv oben rechts,
+   Fußband am Ende. Die „6“ von 2026 rutscht eine Rutsche hinunter, eine goldene „7“ fällt an ihren Platz.
+   window.seek(t) ist eine reine Funktion der Zeit.
+   ============================================================ */
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const W = window.innerWidth, H = window.innerHeight; c.width = W; c.height = H;
+const U = Math.min(W, H) / 1080, TALL = H > W * 1.5, M = Math.round(90 * U), CW = W - 2 * M, FF = "'Inter', Arial, sans-serif";
+const CI = { bg: '#F4F5F6', ink: '#111418', navy: '#0F3556', steel: '#2E6FB2', gold: '#E8C33C', goldL: '#FBF3D6', grau: '#8A8F98', chip: '#E6EBF1', crimson: '#8B1A3C', gruen: '#2E7D32', hell: '#8FB4D6' };
+let t = 0;
+const sp = (t0, k = 170, d = 20) => spring(t - t0, k, d), st = (t0, k = 160) => springType(t - t0, k);
+const ease = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const eOut = (x) => 1 - Math.pow(1 - clamp(x), 3), eIn = (x) => clamp(x) ** 2;
+const logo = new Image(); logo.src = '../../assets/vp-tools/logo/logo-hell.png';
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, Math.max(0, w), Math.max(0, h), Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); }
+function text(s, x, y, w, px, col, align = 'left', ls = 0) { ctx.font = `${w} ${px}px ${FF}`; ctx.letterSpacing = `${ls}px`; ctx.fillStyle = col; ctx.textAlign = align; ctx.fillText(s, x, y); ctx.textAlign = 'left'; ctx.letterSpacing = '0px'; }
+function wrap(s, maxW, w, px) { ctx.font = `${w} ${px}px ${FF}`; const out = []; let line = ''; for (const wd of s.split(' ')) { const tt = line ? line + ' ' + wd : wd; if (ctx.measureText(tt).width > maxW && line) { out.push(line); line = wd; } else line = tt; } if (line) out.push(line); return out; }
+function eyebrow(s, x, y, t0) { const b = st(t0, 260); if (b <= 0) return; ctx.fillStyle = CI.gold; rr(x, y - 9 * U, 46 * U * b, 6 * U, 3 * U); ctx.fill(); const n = Math.floor(s.length * clamp((t - t0 - 0.12) / 0.5)); if (n > 0) text(s.slice(0, n), x + 62 * U, y, 800, 22 * U, CI.navy, 'left', 5.5 * U); }
+function headline(str, x, y, px, maxW, t0, out = 0) {
+  const lines = wrap(str, maxW, 800, px); lines.forEach((l, i) => { const s = st(t0 + i * 0.1, 130); if (s <= 0) return; const yy = y + i * px * 1.12; ctx.save(); ctx.beginPath(); ctx.rect(0, yy - px * 1.05, W, px * 1.35); ctx.clip();
+    ctx.translate(0, (1 - s) * px * 1.1 - out * px * 1.3); const last = i === lines.length - 1; ctx.font = `800 ${px}px ${FF}`; ctx.letterSpacing = `${-1 * U}px`; const w = ctx.measureText(l).width;
+    if (last && lines.length > 1) { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, CI.navy); g.addColorStop(1, CI.steel); ctx.fillStyle = g; } else ctx.fillStyle = CI.ink; ctx.fillText(l, x, yy); ctx.letterSpacing = '0px';
+    if (last && !/[!?.…:]$/.test(l)) { const d = sp(t0 + 0.45, 320, 18); if (d > 0) { ctx.save(); ctx.translate(x + w + px * 0.14, yy - px * 0.08); ctx.scale(Math.max(0.001, d), Math.max(0.001, d)); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(0, 0, px * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } }
+    ctx.restore(); }); return lines.length;
+}
+function tri(x, y, s, up, rot = 0) { const hw = s / 2, hh = s * 0.433; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.beginPath(); if (up) { ctx.moveTo(0, -hh); ctx.lineTo(-hw, hh); ctx.lineTo(hw, hh); } else { ctx.moveTo(0, hh); ctx.lineTo(-hw, -hh); ctx.lineTo(hw, -hh); } ctx.fill(); ctx.restore(); }
+const TRI = []; { const cell = W / 42, cs = cell * 0.5, rs = cell * 0.866; for (let r = 0; r < 26; r++) for (let k = -1; k < 140; k++) { const x = k * cs, y = r * rs + rs / 2, d = Math.hypot((x - W * 1.02) / (W * 0.7), (y + H * 0.04) / (H * (TALL ? 0.17 : 0.24))); const f = 1 - d; if (f <= 0.02 || hash(r * 131 + k) > f * 2.2) continue;
+  const a = hash(r * 7 + k * 13); TRI.push({ x, y, s: cell * (0.5 + 0.4 * f), up: (r + k) % 2 === 0, col: a < 0.03 ? CI.gold : a < 0.05 ? CI.crimson : a < 0.07 ? CI.gruen : a < 0.5 ? CI.hell : '#4D6E8E', al: 0.25 + 0.55 * f, ph: hash(k * 3 + r) * 6.28 }); } }
+function motif() { const pulse = (t % 0.5) / 0.5; for (const p of TRI) { ctx.globalAlpha = clamp(p.al * (0.88 + 0.12 * Math.sin(t * 3.14 + p.ph)) * (1 + 0.15 * Math.exp(-pulse * 6))); ctx.fillStyle = p.col; tri(p.x, p.y, p.s, p.up); } ctx.globalAlpha = 1; }
+function drawLogo() { if (!logo.naturalWidth) return; const lw = 170 * U, lh = lw * logo.naturalHeight / logo.naturalWidth; ctx.drawImage(logo, M * 0.55, M * 0.4, lw, lh); }
+function footer() { const fs = sp(T.end + 0.4, 120, 18), fh = (TALL ? 150 : 130) * U, fy = H - fh * Math.min(1, fs); if (fs <= 0) return; const g = ctx.createLinearGradient(0, H - fh, W, H); g.addColorStop(0, '#0A1626'); g.addColorStop(0.55, '#0E2A45'); g.addColorStop(1, '#0F3D63'); ctx.fillStyle = g; ctx.fillRect(0, fy, W, fh);
+  ctx.fillStyle = CI.gold; ctx.fillRect(0, fy, W, 3 * U);
+  text(TXT.web, M, fy + fh * 0.45, 700, 34 * U, '#FFFFFF'); text('Ahlen · Stuttgart · Personalberatung seit 1992', M, fy + fh * 0.72, 400, 22 * U, 'rgba(255,255,255,0.6)');
+  ctx.font = `700 ${30 * U}px ${FF}`; const cw = ctx.measureText(TXT.claim).width; text(TXT.claim, W - M - cw - 14 * U, fy + fh * 0.45, 700, 30 * U, '#FFFFFF'); ctx.fillStyle = CI.gold; ctx.beginPath(); ctx.arc(W - M - 6 * U, fy + fh * 0.45 - 5 * U, 6 * U, 0, Math.PI * 2); ctx.fill(); }
+
+/* ---------- Jahreszahl und Rutsche ---------- */
+const TOP = (TALL ? 330 : 280) * U, HPX = (TALL ? 74 : 58) * U, SPX = (TALL ? 36 : 30) * U;
+const YPX = (TALL ? 310 : 250) * U, YB = TALL ? H * 0.55 : H * 0.6, LS = -10 * U;
+let DIG = [];   // {ch, x, w}: Position jeder Ziffer
+function layoutYear() { ctx.font = `800 ${YPX}px ${FF}`; let x = M; DIG = ['2', '0', '2', '6'].map((ch) => { const w = ctx.measureText(ch).width; const d = { ch, x, w }; x += w + LS; return d; }); ctx.font = `800 ${YPX}px ${FF}`; DIG.w7 = ctx.measureText('7').width; }
+// Rutsche: kubische Kurve vom Fuß der „6“ bis aus dem Bild rechts unten
+function slideCurve() { const d = DIG[3], p0 = { x: d.x + d.w * 0.5, y: YB }, p3 = { x: W + 160 * U, y: YB + (TALL ? 430 : 290) * U }, c1 = { x: p0.x + (TALL ? 150 : 120) * U, y: YB + 4 * U }, c2 = { x: W - 90 * U, y: p3.y - 60 * U };
+  return (u) => { const v = 1 - u; return { x: v ** 3 * p0.x + 3 * v * v * u * c1.x + 3 * v * u * u * c2.x + u ** 3 * p3.x, y: v ** 3 * p0.y + 3 * v * v * u * c1.y + 3 * v * u * u * c2.y + u ** 3 * p3.y }; }; }
+let SC;
+function slide(prog, alpha) { if (prog <= 0 || alpha <= 0) return; const n = 70, m = Math.ceil(n * prog), pts = []; for (let i = 0; i <= m; i++) pts.push(SC(Math.min(prog, i / n)));
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // Stützen
+  [0.42, 0.72].forEach((u, j) => { const a = clamp((prog - u) * 6); if (a <= 0) return; const p = SC(u), gy = YB + (TALL ? 520 : 350) * U; ctx.strokeStyle = CI.navy; ctx.lineWidth = 7 * U; ctx.beginPath(); ctx.moveTo(p.x, p.y + 12 * U); ctx.lineTo(p.x, lerp(p.y + 12 * U, gy, a)); ctx.stroke(); if (a >= 1) { ctx.lineWidth = 6 * U; ctx.beginPath(); ctx.moveTo(p.x - 26 * U, gy); ctx.lineTo(p.x + 26 * U, gy); ctx.stroke(); } });
+  const path = () => { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y + 14 * U) : ctx.moveTo(p.x, p.y + 14 * U))); };
+  path(); ctx.strokeStyle = CI.navy; ctx.lineWidth = 34 * U; ctx.stroke(); path(); ctx.strokeStyle = CI.steel; ctx.lineWidth = 24 * U; ctx.stroke(); path(); ctx.strokeStyle = '#6FA0D3'; ctx.lineWidth = 6 * U; ctx.stroke();
+  ctx.restore(); }
+// eine Ziffer mit Drehpunkt am Fuß zeichnen
+function digit(ch, bx, by, rot, col, a = 1, sy = 1) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(1, sy); ctx.font = `800 ${YPX}px ${FF}`; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.fillText(ch, 0, 0); ctx.restore(); }
+function year() { // Lage der ganzen Zahl: groß in der Mitte, in der Vorsatzphase kleiner unter der Überschrift, am Ende wieder groß
+  const k = ease((t - T.list) / 0.7) * (1 - ease((t - T.end) / 0.7)), sc = lerp(1, TALL ? 0.6 : 0.52, k), yList = TOP + 60 * U + HPX + 62 * U + 60 * U + YPX * 0.72 * sc;
+  ctx.save(); ctx.translate(M, lerp(YB, yList, k)); ctx.scale(sc, sc); ctx.translate(-M, -YB);
+  DIG.forEach((d, i) => { const s = st(T.year + i * 0.09, 150); if (s <= 0) return; const by = YB + (1 - s) * YPX * 0.5, a = clamp(s * 1.5);
+    if (i < 3) { digit(d.ch, d.x + d.w / 2, by, 0, i === 0 ? CI.navy : CI.navy, a); return; }
+    // die „6“: wackelt, rutscht los, verschwindet rechts unten
+    if (t < T.go) { const wob = t > T.wobble ? Math.sin((t - T.wobble) * 22) * 0.07 * clamp((t - T.wobble) * 2) : 0; digit('6', d.x + d.w / 2, by, wob, CI.navy, a); return; }
+    const u = eIn((t - T.go) / (T.out - T.go)) * 1.0; if (u < 1) { const p = SC(u), q = SC(Math.min(1, u + 0.01)), rot = Math.atan2(q.y - p.y, q.x - p.x) * 0.9;
+      // Fahrtwind-Striche
+      ctx.save(); ctx.strokeStyle = CI.hell; ctx.lineWidth = 5 * U; ctx.lineCap = 'round'; for (let j = 0; j < 3; j++) { const b = SC(Math.max(0, u - 0.05 - j * 0.03)); ctx.globalAlpha = 0.7 * clamp(u * 8); ctx.beginPath(); ctx.moveTo(b.x - 40 * U, b.y - YPX * (0.25 + j * 0.18)); ctx.lineTo(b.x - 110 * U, b.y - YPX * (0.25 + j * 0.18) - 10 * U); ctx.stroke(); } ctx.restore();
+      digit('6', p.x, p.y, rot, CI.navy, 1); } });
+  // die goldene „7“ fällt in die Lücke
+  if (t >= T.drop) { const d = DIG[3], f = clamp((t - T.drop) / (T.land - T.drop)), y = lerp(YB - H * 0.75, YB, eIn(f)), x = d.x + d.w / 2 + (DIG.w7 - d.w) * 0.0;
+    digit('7', x, y, 0, CI.gold, 1);
+    const u = t - T.land; if (u > 0 && u < 0.8) for (let j = 0; j < 8; j++) { const a = Math.PI + (j / 7) * Math.PI, dd = eOut(u / 0.6) * (60 + 50 * hash(j)) * U; ctx.globalAlpha = 1 - u / 0.8; ctx.fillStyle = j % 3 ? CI.hell : CI.gold; tri(x + Math.cos(a) * dd * 1.6, YB + 6 * U + Math.sin(a) * dd * 0.5, 16 * U, j % 2 === 0, u * 4); ctx.globalAlpha = 1; } }
+  ctx.restore(); }
+
+/* ---------- Texte, Vorsätze, Dreiecksregen ---------- */
+const CAPS = [[0.1, TXT.caps[0]], [T.cap2, TXT.caps[1]], [T.list, TXT.caps[2]], [T.end, TXT.caps[3]]];
+function captions() { eyebrow(TXT.eyebrow, M, TOP, 0.05); CAPS.forEach(([t0, [h, s2]], i) => { const t1 = i < CAPS.length - 1 ? CAPS[i + 1][0] : 1e9; if (t < t0 - 0.05 || t > t1) return; const out = ease((t - (t1 - 0.3)) / 0.3), y = TOP + 60 * U + HPX;
+  const n = headline(h, M, y, HPX, CW, t0, out), sy = y + (n - 1) * HPX * 1.12 + 62 * U, s = st(t0 + 0.35, 140); if (s > 0) { ctx.save(); ctx.globalAlpha = s * (1 - out); text(s2, M, sy + (1 - s) * 16 * U - out * 30 * U, 600, SPX, i === 3 ? CI.navy : CI.grau); ctx.restore(); } }); }
+function items() { const out = ease((t - (T.end - 0.3)) / 0.3); if (t < T.items[0] - 0.1 || out >= 1) return; const sc = TALL ? 0.6 : 0.52, top = TOP + 60 * U + HPX + 62 * U + 60 * U + YPX * 0.72 * sc + (TALL ? 120 : 70) * U, px = (TALL ? 48 : 33) * U, box = (TALL ? 64 : 44) * U;
+  let y = top; TXT.items.forEach((s, i) => { const t0 = T.items[i], a = st(t0, 160); if (a <= 0) return; const lines = wrap(s, CW - box - 34 * U, 700, px), rh = Math.max(box, lines.length * px * 1.2) + (TALL ? 70 : 30) * U, last = i === TXT.items.length - 1;
+    ctx.save(); ctx.globalAlpha = clamp(a * 1.5) * (1 - out); ctx.translate((1 - a) * -40 * U, 0);
+    ctx.fillStyle = last ? CI.goldL : '#FFFFFF'; rr(M, y, box, box, 12 * U); ctx.fill(); ctx.strokeStyle = last ? CI.gold : CI.navy; ctx.lineWidth = 3.5 * U; ctx.stroke();
+    const ck = clamp((t - t0 - 0.35) / 0.3); if (ck > 0) { ctx.strokeStyle = CI.gold; ctx.lineWidth = 8 * U; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const P = [[0.22, 0.52], [0.43, 0.72], [0.8, 0.28]]; ctx.beginPath(); ctx.moveTo(M + P[0][0] * box, y + P[0][1] * box);
+      const l1 = Math.min(1, ck * 2.2); ctx.lineTo(M + lerp(P[0][0], P[1][0], l1) * box, y + lerp(P[0][1], P[1][1], l1) * box); if (ck > 0.45) { const l2 = clamp((ck - 0.45) / 0.55); ctx.lineTo(M + lerp(P[1][0], P[2][0], l2) * box, y + lerp(P[1][1], P[2][1], l2) * box); } ctx.stroke(); }
+    lines.forEach((l, j) => text(l, M + box + 30 * U, y + box / 2 + px * 0.36 + j * px * 1.2 - (lines.length - 1) * px * 0.6 + (lines.length > 1 ? px * 0.6 : 0) * 0, 700, px, CI.ink)); ctx.restore(); y += rh; }); }
+function endLine() { const a = st(T.end + 0.9, 140); if (a <= 0) return; const px = (TALL ? 40 : 32) * U; ctx.save(); ctx.globalAlpha = clamp(a * 1.4); const lines = wrap(TXT.endLine, CW, 600, px); lines.forEach((l, i) => text(l, M, YB + (TALL ? 140 : 95) * U + i * px * 1.25 + (1 - a) * 18 * U, 600, px, CI.navy)); ctx.restore(); }
+function rain() { const u = t - T.rain; if (u <= 0) return; for (let i = 0; i < 46; i++) { const t0 = hash(i * 3.7) * 3, a = u - t0; if (a <= 0) continue; const x = W * (0.35 + 0.65 * hash(i * 1.3)) - a * 40 * U, y = -30 * U + a * (180 + 160 * hash(i * 5.1)) * U + 60 * U * a * a, h2 = hash(i * 2.9);
+  if (y > H) continue; ctx.globalAlpha = clamp(a * 3) * 0.9; ctx.fillStyle = h2 < 0.35 ? CI.gold : h2 < 0.65 ? CI.hell : h2 < 0.8 ? CI.steel : h2 < 0.9 ? CI.crimson : CI.gruen; tri(x, y, (16 + 14 * hash(i)) * U, i % 2 === 0, a * (hash(i * 4.4) - 0.5) * 6); } ctx.globalAlpha = 1; }
+
+function seek(time) {
+  t = time; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = CI.bg; ctx.fillRect(0, 0, W, H); motif(); drawLogo();
+  let shk = 0; if (t > T.land) shk = Math.exp(-(t - T.land) * 9) * 10; ctx.translate((hash(Math.floor(t * 60)) - 0.5) * shk * U, (hash(Math.floor(t * 60) + 7) - 0.5) * shk * U);
+  const sl = ease((t - T.slide) / 1.2) * (1 - ease((t - T.list) / 0.5)); slide(sl, 1);
+  captions(); year(); items(); endLine(); rain();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); footer();
+}
+await Promise.all(['400', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Inter`))); await logo.decode().catch(() => {});
+layoutYear(); SC = slideCurve(); window.seek = seek; seek(0);
+</script>
+</body>
+</html>
