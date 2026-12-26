@@ -11,6 +11,6 @@ export const TXT = {
   eyebrow: 'SILVESTER 2026',
   caps: [['2026 war ein gutes Jahr.', 'Jetzt fehlt nur noch der Rutsch …'], ['Guten Rutsch ins neue Jahr!', 'Auf ein Jahr mit den Richtigen an Bord'], ['Unsere Vorsätze', 'Fest eingeplant für 2027:'], ['Guten Rutsch!', 'Das wünscht Ihnen Voß & Partner']],
   items: ['Mehr Telefon, weniger Massen-Mail', 'TGA-Fachkräfte und Unternehmen zusammenbringen', 'Die Richtigen finden. Wie immer.'],
-  endLine: 'Wir freuen uns auf viele gute Gespräche in 2027.',
+  endLine: 'Auf viele gute Gespräche in 2027!',
   web: 'voss-partner.de', claim: 'Wir finden die Richtigen',
 };
