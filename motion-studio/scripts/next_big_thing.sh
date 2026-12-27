@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bash scripts/next_big_thing.sh [formate …] — „The Next Big Thing“-Trailer (templates/next-big-thing), 60 fps, 30 s.
+# bash scripts/next_big_thing.sh [formate …] — „The Next Big Thing“-Trailer (templates/next-big-thing), 60 fps, 29 s.
 #   Standard: 1080x1920 (Instagram/Facebook) und 1080x1350 (LinkedIn) → out/next_big_thing_<instagram|linkedin>_<format>.mp4
 set -euo pipefail
 cd "$(dirname "$0")/.."
