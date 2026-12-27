@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# bash scripts/guter_rutsch.sh [formate …] — „Guten Rutsch“-Reel (templates/guter-rutsch), 60 fps, 16 s.
+#   Standard: 1080x1920 (Instagram/Facebook) und 1080x1350 (LinkedIn) → out/guter_rutsch_<instagram|linkedin>_<format>.mp4
+set -euo pipefail
+cd "$(dirname "$0")/.."
+FORMATE="${*:-1080x1920 1080x1350}"; T=templates/guter-rutsch
+DUR=$(node --input-type=module -e "import { DUR } from './$T/timeline.mjs'; console.log(DUR)")
+node scripts/music_rutsch.mjs --timeline $T/timeline.mjs --out out/music_rutsch.wav
+for f in $FORMATE; do W=${f%x*}; H=${f#*x}; KAN=instagram; [ "$H" = 1350 ] && KAN=linkedin
+  ( node render.mjs --fps 60 --sub 4 --dur $DUR --w $W --h $H --page $T/index.html --out out/guter_rutsch_${f}_silent.mp4 | grep -E "done|error" || true
+    bash scripts/mix.sh out/guter_rutsch_${f}_silent.mp4 out/music_rutsch.wav out/guter_rutsch_${KAN}_$f.mp4 ) &
+done
+wait
