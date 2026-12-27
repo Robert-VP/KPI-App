@@ -87,19 +87,33 @@ const town = (r) => () => { const H3 = [[-1.2, 0.55], [-0.15, 0.85], [0.95, 0.6]
 const solar = (r) => () => { const P = (u, v) => [-r * 1.6 + u * r * 1.9 + v * r * 0.5, -r * 0.2 + v * r * 1.05 - u * r * 0.0]; o.beginPath(); for (let i = 0; i <= 4; i++) { const a = P(i / 4, 0), b = P(i / 4, 1); o.moveTo(...a); o.lineTo(...b); } for (let j = 0; j <= 3; j++) { const a = P(0, j / 3), b = P(1, j / 3); o.moveTo(...a); o.lineTo(...b); } o.stroke();
   o.beginPath(); o.moveTo(-r * 0.6, r * 0.85); o.lineTo(-r * 0.6, r * 1.2); o.stroke(); o.beginPath(); o.arc(-r * 1.0, -r * 0.95, r * 0.28, 0, Math.PI * 2); o.stroke(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; o.beginPath(); o.moveTo(-r * 1.0 + Math.cos(a) * r * 0.4, -r * 0.95 + Math.sin(a) * r * 0.4); o.lineTo(-r * 1.0 + Math.cos(a) * r * 0.55, -r * 0.95 + Math.sin(a) * r * 0.55); o.stroke(); }
   o.beginPath(); o.roundRect(r * 0.95, -r * 0.3, r * 0.75, r * 1.5, r * 0.12); o.stroke(); o.strokeRect(r * 1.18, -r * 0.45, r * 0.3, r * 0.15); o.save(); o.translate(r * 1.33, r * 0.45); bolt(r * 0.42)(); o.restore(); };
-const ICONS = [hpUnit(20), all(rack(20), at(24, -18, flake(10))), all(pipes(20), at(0, -16, flame(13))), building(20), all(co2(20), at(22, -20, flake(9))), split(20), all(at(-12, 0, fan(20)), at(-12, 0, air(20))),
-  all(shield(20), at(0, 4, drop(9))), all(pump(16), at(0, 0, () => { o.beginPath(); o.moveTo(-36, 0); o.lineTo(-16, 0); o.moveTo(16, 0); o.lineTo(36, 0); o.stroke(); o.strokeRect(-36, -8, 4, 16); o.strokeRect(32, -8, 4, 16); })), extinguisher(26), town(20), solar(20)];
+const radiator = (r) => () => { for (let i = 0; i < 4; i++) { o.beginPath(); o.roundRect(-r + i * r * 0.52, -r * 0.8, r * 0.38, r * 1.6, r * 0.18); o.stroke(); } o.beginPath(); o.moveTo(-r * 1.25, -r * 0.55); o.lineTo(-r, -r * 0.55); o.moveTo(r * 0.94, r * 0.55); o.lineTo(r * 1.25, r * 0.55); o.stroke(); };
+const factory = (r) => () => { o.beginPath(); o.moveTo(-r * 1.1, r * 0.8); o.lineTo(-r * 1.1, -r * 0.2); o.lineTo(-r * 0.5, -r * 0.6); o.lineTo(-r * 0.5, -r * 0.2); o.lineTo(r * 0.1, -r * 0.6); o.lineTo(r * 0.1, -r * 0.2); o.lineTo(r * 0.6, -r * 0.2); o.lineTo(r * 0.6, -r * 1.0); o.lineTo(r * 0.9, -r * 1.0); o.lineTo(r * 0.9, r * 0.8); o.closePath(); o.stroke(); o.strokeRect(-r * 0.2, r * 0.3, r * 0.35, r * 0.5); };
+const wheel = (r) => () => { o.beginPath(); o.arc(0, 0, r, 0, Math.PI * 2); o.stroke(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; o.beginPath(); o.moveTo(Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2); o.lineTo(Math.cos(a) * r, Math.sin(a) * r); o.stroke(); } o.beginPath(); o.arc(0, 0, r * 0.2, 0, Math.PI * 2); o.stroke(); };
+const valve = (r) => () => { o.beginPath(); o.moveTo(-r, -r * 0.6); o.lineTo(r, r * 0.6); o.lineTo(r, -r * 0.6); o.lineTo(-r, r * 0.6); o.closePath(); o.stroke(); o.beginPath(); o.moveTo(0, 0); o.lineTo(0, -r * 1.25); o.moveTo(-r * 1.7, 0); o.lineTo(-r, 0); o.moveTo(r, 0); o.lineTo(r * 1.7, 0); o.stroke();
+  o.strokeRect(-r * 1.75, -r * 0.4, r * 0.15, r * 0.8); o.strokeRect(r * 1.6, -r * 0.4, r * 0.15, r * 0.8); o.save(); o.translate(0, -r * 1.25); o.rotate(t * 2); wheel(r * 0.6)(); o.restore(); };
+const excavator = (r) => () => { o.beginPath(); o.roundRect(-r * 1.1, r * 0.45, r * 1.5, r * 0.45, r * 0.22); o.stroke(); o.strokeRect(-r * 0.95, -r * 0.1, r * 0.9, r * 0.55); o.strokeRect(-r * 0.75, -r * 0.55, r * 0.5, r * 0.45);
+  o.beginPath(); o.moveTo(-r * 0.05, r * 0.05); o.lineTo(r * 0.55, -r * 0.75); o.lineTo(r * 1.05, -r * 0.1); o.stroke(); o.beginPath(); o.moveTo(r * 1.05, -r * 0.1); o.lineTo(r * 1.25, r * 0.35); o.lineTo(r * 0.8, r * 0.3); o.closePath(); o.stroke();
+  o.beginPath(); o.moveTo(-r * 1.6, r * 1.1); o.lineTo(r * 0.7, r * 1.1); o.lineTo(r * 0.85, r * 1.6); o.lineTo(r * 1.45, r * 1.6); o.lineTo(r * 1.6, r * 1.1); o.lineTo(r * 1.9, r * 1.1); o.stroke(); o.beginPath(); o.arc(r * 1.15, r * 1.42, r * 0.13, 0, Math.PI * 2); o.stroke(); };
+const coolCase = (r) => () => { o.beginPath(); o.roundRect(-r * 1.1, -r, r * 2.2, r * 2, r * 0.12); o.stroke(); o.beginPath(); o.moveTo(0, -r); o.lineTo(0, r); for (const y of [-0.35, 0.3]) { o.moveTo(-r * 0.95, y * r); o.lineTo(-r * 0.15, y * r); o.moveTo(r * 0.15, y * r); o.lineTo(r * 0.95, y * r); }
+  o.moveTo(-r * 0.25, -r * 0.15); o.lineTo(-r * 0.25, r * 0.1); o.moveTo(r * 0.25, -r * 0.15); o.lineTo(r * 0.25, r * 0.1); o.moveTo(-r * 0.9, r * 1); o.lineTo(-r * 0.9, r * 1.2); o.moveTo(r * 0.9, r * 1); o.lineTo(r * 0.9, r * 1.2); o.stroke(); };
+const molecule = (r) => () => { const A = [-90, 30, 150].map((d) => d * Math.PI / 180); o.beginPath(); o.arc(0, 0, r * 0.45, 0, Math.PI * 2); o.stroke(); for (const a of A) { const cx = Math.cos(a) * r * 1.15, cy = Math.sin(a) * r * 1.15; o.beginPath(); o.moveTo(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45); o.lineTo(cx - Math.cos(a) * r * 0.3, cy - Math.sin(a) * r * 0.3); o.stroke(); o.beginPath(); o.arc(cx, cy, r * 0.3, 0, Math.PI * 2); o.stroke(); }
+  o.save(); o.translate(r * 1.25, -r * 0.7); o.rotate(-0.5); const L = r * 0.42; o.beginPath(); o.moveTo(0, L); o.quadraticCurveTo(-L, 0, 0, -L); o.quadraticCurveTo(L, 0, 0, L); o.moveTo(0, L * 1.3); o.lineTo(0, -L * 0.6); o.stroke(); o.restore(); };
+const ICONS = [radiator(20), hpUnit(20), all(pipes(20), at(0, -16, flame(13))), town(20), all(at(-12, 0, fan(20)), at(-12, 0, air(20))), split(20), all(coolCase(20), at(30, -24, flake(9))), all(factory(20), at(-24, -24, flake(9))),
+  molecule(20), all(rack(20), at(24, -18, flake(10))), building(20), all(shield(20), at(0, 4, drop(9))),
+  all(pump(16), at(0, 0, () => { o.beginPath(); o.moveTo(-36, 0); o.lineTo(-16, 0); o.moveTo(16, 0); o.lineTo(36, 0); o.stroke(); o.strokeRect(-36, -8, 4, 16); o.strokeRect(32, -8, 4, 16); })), at(0, 8, valve(16)), at(0, -6, excavator(20)), extinguisher(26)];
+const NT = ICONS.length;
 // Symbol mit Strichaufbau (Strichmuster läuft mit), Füllungen blenden mit
 function drawIcon(i, x, y, R, col, p, rot = 0, lw = 9 * U) { if (p <= 0) return; const s = R / 20; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.lineWidth = lw / s; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.fillStyle = col;
   if (p < 1) { ctx.setLineDash([300, 300]); ctx.lineDashOffset = 300 * (1 - p); ctx.globalAlpha = clamp(p * 1.5); } ICONS[i](); ctx.restore(); }
 
 /* ---------- Szenen ---------- */
 const PAL = [{ bg: CI.navy, fg: '#FFFFFF', ic: CI.gold, sub: CI.hell }, { bg: CI.bg, fg: CI.ink, ic: CI.navy, sub: CI.steel }, { bg: CI.steel, fg: '#FFFFFF', ic: '#FFFFFF', sub: '#DCE8F5' }, { bg: CI.deep, fg: '#FFFFFF', ic: CI.gold, sub: CI.hell }];
-const SEQ = [0, 1, 2, 1, 3, 1, 0, 1, 2, 1, 3, 1];
+const SEQ = [0, 1, 2, 1, 3, 1, 0, 1, 2, 1, 3, 1, 0, 1, 2, 1];
 function scene() {
   if (t < T.kommt) { const i = Math.min(3, Math.floor(t / 0.5)); return { k: 'intro', i, t0: T.intro[i] }; }
   if (t < T.topics) return { k: 'kommt', i: 0, t0: T.kommt };
-  if (t < T.flash) { const i = Math.min(11, Math.floor((t - T.topics) / T.step)); return { k: 'topic', i, t0: T.topics + i * T.step }; }
+  if (t < T.flash) { const i = Math.min(NT - 1, Math.floor((t - T.topics) / T.step)); return { k: 'topic', i, t0: T.topics + i * T.step }; }
   if (t < T.ask) { const i = Math.min(7, Math.floor((t - T.flash) / T.fstep)); return { k: 'flash', i, t0: T.flash + i * T.fstep }; }
   if (t < T.drop) return { k: 'ask', i: 0, t0: T.ask };
   if (t < T.roles) return { k: 'drop', i: 0, t0: T.drop };
@@ -127,9 +141,9 @@ function topic(i, u) { const P = PAL[SEQ[i]], dir = i % 2 ? -1 : 1; ctx.fillStyl
   const cy = H * (TALL ? 0.36 : 0.32), R = (TALL ? 230 : 150) * U, ip = eOut(u / 0.3), isc = 0.82 + 0.18 * springType(u, 500) + u * 0.08;
   drawIcon(i, W / 2, cy, R * isc, P.ic, ip, (1 - ip) * 0.3 * dir, (TALL ? 10 : 8.5) * U);
   const f = fit(TXT.topics[i], CW, (TALL ? 150 : 118) * U, 2), y0 = H * (TALL ? 0.7 : 0.68) - (f.lines.length - 1) * f.px * 0.52;
-  eyebrow('THEMA ' + String(i + 1).padStart(2, '0') + ' / 12', M, y0 - f.px * 1.15, T.topics + i * T.step, P.sub);
+  eyebrow('THEMA ' + String(i + 1).padStart(2, '0') + ' / ' + NT, M, y0 - f.px * 1.15, T.topics + i * T.step, P.sub);
   big(f.lines, M, y0, f.px, P.fg, T.topics + i * T.step, { k: 1100 }); ctx.restore(); }
-const FL = [0, 3, 6, 9, 1, 4, 7, 11];
+const FL = [1, 6, 9, 13, 0, 4, 14, 10];
 function flash(i, u) { const P = PAL[[0, 1, 2, 1, 3, 1, 0, 2][i]], ic = FL[i]; ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H); bgTri(i + 40, P.fg, 0.07, u * 3);
   ctx.save(); punch(u, 0.25, 0, 0.1); drawIcon(ic, W / 2, H * 0.46, (TALL ? 290 : 230) * U * (1 + i * 0.04), P.ic, 1, 0, (TALL ? 13 : 11) * U); ctx.restore(); SHK = Math.max(SHK, 6); }
 function ask(u) { ctx.fillStyle = CI.deep; ctx.fillRect(0, 0, W, H); const sz = t > T.silence ? 1 + eIn((t - T.silence) / 0.5) * 0.06 : 1; ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(sz, sz); ctx.translate(-W / 2, -H / 2);

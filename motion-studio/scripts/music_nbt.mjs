@@ -48,9 +48,9 @@ T.intro.forEach((ti, i) => { boom(ti, 0.7 + i * 0.12); kick(ti, 1.2); swish(ti, 
 /* „kommt 2027.“: Ticken, Spannung */
 pad(T.kommt, [57, 60, 64], T.topics - T.kommt, 0.9); for (let i = 0; i < 12; i++) tock(T.kommt + i * step * 2, i % 4 === 0); kick(T.kommt + 0.5, 1.1); boom(T.kommt + 0.5, 0.5); riser(T.kommt + 0.3, T.topics - T.kommt - 0.3);
 /* Themen: treibender Beat, jeder Schnitt mit Swish und Stab */
-const TP = ['Am', 'F', 'G'];
-for (let b = 0; b < 3; b++) { const t0 = T.topics + b * BAR; grooveBar(t0, TP[b], T.flash, 2); pad(t0, CH[TP[b]], BAR * 0.98, 0.6); for (let s = 0; s < 16; s++) if (s % 4 !== 0) hat(t0 + s * step, 0.25); }
-for (let i = 0; i < 12; i++) { const ti = T.topics + i * T.step; swish(ti, 0.9, true); glock(ti, [76, 81, 79, 84, 76, 77, 81, 84, 79, 83, 86, 88][i], 0.35); }
+const TP = ['Am', 'F', 'C', 'G'];
+for (let b = 0; b < 4; b++) { const t0 = T.topics + b * BAR; grooveBar(t0, TP[b], T.flash, 2); pad(t0, CH[TP[b]], BAR * 0.98, 0.6); for (let s = 0; s < 16; s++) if (s % 4 !== 0) hat(t0 + s * step, 0.25); }
+for (let i = 0; i < TL.TXT.topics.length; i++) { const ti = T.topics + i * T.step; swish(ti, 0.9, true); glock(ti, [76, 81, 79, 84, 76, 77, 81, 84, 76, 79, 84, 88, 79, 83, 86, 88][i % 16], 0.35); }
 crash(T.topics, 0.9); boom(T.topics, 0.6);
 /* Rückblende im Achteltakt, dann die Frage: Wirbel und Steigen bis zur Stille */
 for (let i = 0; i < 8; i++) { const ti = T.flash + i * T.fstep; kick(ti, 0.8 + i * 0.04); swish(ti, 0.6); stab(ti, CH.G, 0.08, 0.5); }
