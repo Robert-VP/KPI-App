@@ -1,6 +1,6 @@
 // node scripts/music_nbt.mjs [--timeline templates/next-big-thing/timeline.mjs] [--out out/music_nbt.wav]
-// „The Next Big Thing“: Trailer-Beat (120 BPM). Einschläge und Braams im Intro, treibender Groove mit Swish auf jedem Schnitt,
-// Wirbel und Riser zur Frage, Stille, Drop mit eigener Blechmelodie in C-Dur, Plings zu den Stempeln, Schlussakkord. Alles synthetisiert.
+// „The Next Big Thing“: epischer Trailer-Score (120 BPM). Braams und Taikos im Intro, Streicher-Ostinato und Chor zu den Themen,
+// Shepard-Riser und Stille vor dem Drop, Bläser-Hymne in F-Dur, Schlussakkord mit Chor. Eigene Komposition, alles synthetisiert.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -28,55 +28,66 @@ function glock(t0, m, g = 1) { const fq = mtof(m); voice(t0, 1.5, (t) => (Math.s
 function crash(t0, g = 1) { const f = svf(); voice(t0, 2.4, (t) => { f.run(noise(), 5200, 0.6); return f.hp * Math.exp(-t * 1.8) * Math.min(1, t * 600); }, [out(DRY, 0.3, 0.17 * g), out(REV, -0.3, 0.1 * g)]); }
 function tock(t0, hi) { voice(t0, 0.06, (t) => (Math.sin(TAU * (hi ? 1900 : 1400) * t) * 0.7 + noise() * 0.3) * Math.exp(-t * 90), [out(DRY, hi ? 0.3 : -0.3, 0.55)]); }
 function riser(t0, len) { const f = svf(); voice(t0, len, (t) => { const u = t / len; f.run(noise(), 400 + 7000 * u * u, 1.6); return f.bp * u * u * 0.9; }, [out(DRY, 0, 0.3), out(REV, 0, 0.12)]); }
-/* Arrangement */
-const CH = { C: [60, 64, 67], Am: [57, 60, 64], F: [57, 60, 65], G: [55, 59, 62], G7: [55, 59, 65] }, ROOT = { C: 36, Am: 33, F: 29, G: 31, G7: 31 };
-function grooveBar(t0, ch, until, lvl = 1) { const ok = (x) => x < until - 1e-6;
-  for (let b = 0; b < 4; b++) { const tb = t0 + b * beat; if (!ok(tb)) break; if (lvl >= 1) kick(tb, b === 0 ? 1.05 : 0.95); if (lvl >= 1 && ok(tb + beat / 2)) { bass(tb + beat / 2, ROOT[ch], beat * 0.42); bass(tb + beat / 2, ROOT[ch] + 12, beat * 0.3, 0.35); }
-    if (lvl >= 2 && (b === 1 || b === 3)) clap(tb); if (ok(tb + beat / 2)) hat(tb + beat / 2, 0.75, lvl >= 2 && b === 3); if (lvl >= 2) for (const s of [1, 3]) if (ok(tb + s * step)) hat(tb + s * step, 0.35);
-    if (ok(tb + beat / 2)) stab(tb + beat / 2, CH[ch], beat * 0.28, lvl >= 2 ? 1 : 0.7); } }
-/* Trailer-Werkzeuge: Einschlag (Sub-Boom + Rauschen), Braam (tiefe, verzerrte Bläser), Swish je Schnitt, Rückwärts-Becken */
-function boom(t0, g = 1) { let ph = 0; voice(t0, 2.2, (t) => { ph += TAU * (32 + 70 * Math.exp(-t * 9)) / SR; return Math.tanh(Math.sin(ph) * 2.2) * Math.exp(-t * 1.6) * 0.9; }, [out(DRY, 0, g)]);
-  const f = svf(); voice(t0, 1.2, (t) => { f.run(noise(), 900, 0.8); return f.lp * Math.exp(-t * 5) * 1.4; }, [out(DRY, 0, g * 0.5), out(REV, 0, g * 0.25)]); }
-function braam(t0, notes, len, g = 1) { notes.forEach((m, j) => [-12, 12].forEach((cc, k) => { let p = rnd(); const fq = mtof(m) * 2 ** (cc / 1200), f = svf(); voice(t0, len, (t) => { p += fq / SR; p -= Math.floor(p); const x = 2 * p - 1;
-  f.run(x, 300 + 2200 * Math.exp(-t * 2.5), 1.3); return Math.tanh(f.lp * 2.5) * Math.min(1, t * 40) * Math.exp(-t * 1.2) * 0.35; }, [out(MUS, k ? 0.4 : -0.4, g), out(REV, 0, g * 0.3)]); })); }
-function swish(t0, g = 1, up = false) { const f = svf(); voice(t0 - (up ? 0.12 : 0), 0.14, (t) => { const u = t / 0.14; f.run(noise(), up ? 800 + 6000 * u : 6000 - 5000 * u, 1.4); return f.bp * Math.sin(Math.PI * u) * 0.9; }, [out(SFX, (rnd() - 0.5) * 0.8, g * 0.35)]); }
-function revCym(t1, len, g = 1) { const f = svf(); voice(t1 - len, len, (t) => { f.run(noise(), 6000, 0.6); return f.hp * (t / len) ** 3; }, [out(SFX, 0, g * 0.5)]); }
-function roll(t0, t1, g = 1) { let tt = t0, i = 0; while (tt < t1 - 0.01) { const u = (tt - t0) / (t1 - t0); snare(tt, g * (0.35 + 0.65 * u)); tt += u < 0.5 ? step : step / 2; i++; } }
+/* Epischer Trailer-Score: Taiko, Braams, Streicher-Ostinato, Chor, Shepard-Riser, Bläser-Hymne. D-Moll → F-Dur beim Drop. */
+const saw2 = (fq) => { let p = rnd(); return () => { p += fq / SR; p -= Math.floor(p); return 2 * p - 1; }; };
+function taiko(t0, g = 1, f0 = 62) { let ph = 0; voice(t0, 1.4, (t) => { ph += TAU * (f0 * (1 + 0.6 * Math.exp(-t * 30))) / SR; return Math.sin(ph) * Math.exp(-t * 4.5) * 1.1 + noise() * Math.exp(-t * 45) * 0.5; }, [out(DRY, (rnd() - 0.5) * 0.4, g * 0.8), out(REV, 0, g * 0.35)]); }
+function boom(t0, g = 1) { let ph = 0; voice(t0, 3, (t) => { ph += TAU * (28 + 60 * Math.exp(-t * 7)) / SR; return Math.tanh(Math.sin(ph) * 2.5) * Math.exp(-t * 1.1); }, [out(DRY, 0, g * 0.9)]);
+  const f = svf(); voice(t0, 2, (t) => { f.run(noise(), 1400, 0.7); return f.lp * Math.exp(-t * 3) * 1.3; }, [out(DRY, 0, g * 0.4), out(REV, 0, g * 0.5)]); }
+function braam(t0, notes, len, g = 1, open = 1) { notes.forEach((m) => [-14, -5, 5, 14].forEach((cc, k) => { const o1 = saw2(mtof(m) * 2 ** (cc / 1200)), f = svf();
+  voice(t0, len, (t) => { const env = Math.min(1, t * 25) * Math.exp(-t * 0.9) * (t > len - 0.3 ? (len - t) / 0.3 : 1); f.run(o1(), 180 + 1800 * open * Math.exp(-t * 1.8), 1.6); return Math.tanh(f.lp * 3) * env * 0.22; }, [out(MUS, k % 2 ? 0.5 : -0.5, g), out(REV, 0, g * 0.35)]); })); }
+function choir(t0, notes, len, g = 1, vow = 0) { const F = vow ? [[400, 1], [800, 0.5], [2600, 0.2]] : [[800, 1], [1150, 0.6], [2900, 0.25]];
+  notes.forEach((m) => [-9, 0, 9].forEach((cc, k) => { const o1 = saw2(mtof(m) * 2 ** (cc / 1200)), fs = F.map(() => svf()); let vib = rnd() * TAU;
+    voice(t0, len, (t) => { const a = Math.min(1, t / 0.6) * (t > len - 0.6 ? Math.max(0, (len - t) / 0.6) : 1), x = o1(); vib += TAU * 5.2 / SR; let y = 0; fs.forEach((f, j) => { f.run(x, F[j][0] * (1 + 0.01 * Math.sin(vib)), 6); y += f.bp * F[j][1]; }); return y * a * 0.5; },
+      [out(MUS, (k - 1) * 0.6, g * 0.6), out(REV, 0, g * 0.5)]); })); }
+function strings16(t0, t1, seq, g = 1, cut = 2400) { for (let i = 0, tt = t0; tt < t1 - 1e-6; i++, tt += step) { const m = seq(i, tt); if (m == null) continue; const a = saw2(mtof(m) * 1.003), b = saw2(mtof(m) * 0.997), f = svf();
+  voice(tt, 0.22, (t) => { f.run((a() + b()) * 0.5, cut, 0.9); return f.lp * Math.min(1, t * 200) * Math.exp(-t * 14) * (i % 4 === 0 ? 1 : 0.7); }, [out(MUS, (i % 2 ? 0.35 : -0.35), g * 0.75), out(REV, 0, g * 0.12)]); } }
+function shepard(t0, len, g = 1) { const n = 6; voice(t0, len, (t) => { const u = t / len; let y = 0; for (let k = 0; k < n; k++) { const pos = (k / n + u * 1.5) % 1, fq = 55 * 2 ** (pos * n), w = Math.sin(Math.PI * pos) ** 2; y += Math.sin(TAU * fq * t + k) * w; } return y * 0.18 * Math.min(1, u * 3); }, [out(SFX, 0, g * 0.5), out(REV, 0, g * 0.15)]); }
+function revSwell(t1, len, g = 1) { const f = svf(); voice(t1 - len, len, (t) => { f.run(noise(), 2500 + 6000 * (t / len), 0.6); return (f.hp + f.bp) * (t / len) ** 3; }, [out(SFX, 0, g * 0.6), out(REV, 0, g * 0.2)]); }
+function swish(t0, g = 1) { const f = svf(); voice(t0 - 0.12, 0.16, (t) => { const u = t / 0.16; f.run(noise(), 800 + 6000 * u, 1.4); return f.bp * Math.sin(Math.PI * u) * 0.9; }, [out(SFX, (rnd() - 0.5) * 0.8, g * 0.3)]); }
+const D = { Dm: [50, 53, 57], Bb: [46, 50, 53], F: [53, 57, 60], C: [48, 52, 55], Gm: [55, 58, 62], A: [49, 52, 57] }, R = { Dm: 38, Bb: 34, F: 41, C: 36, Gm: 43, A: 33 };
 
-/* Intro: vier Einschläge auf THE / NEXT / BIG / THING */
-T.intro.forEach((ti, i) => { boom(ti, 0.7 + i * 0.12); kick(ti, 1.2); swish(ti, 0.8, true); if (i === 3) { braam(ti, [33, 40, 45], 2.0, 1.1); crash(ti, 1); } else braam(ti, [33 + [0, 0, 3][i], 40 + [0, 0, 3][i]], 0.45, 0.8); });
-/* „kommt 2027.“: Ticken, Spannung */
-pad(T.kommt, [57, 60, 64], T.topics - T.kommt, 0.9); for (let i = 0; i < 12; i++) tock(T.kommt + i * step * 2, i % 4 === 0); kick(T.kommt + 0.5, 1.1); boom(T.kommt + 0.5, 0.5); riser(T.kommt + 0.3, T.topics - T.kommt - 0.3);
-/* Themen: treibender Beat, jeder Schnitt mit Swish und Stab */
-const TP = ['Am', 'F', 'C', 'G'];
-for (let b = 0; b < 4; b++) { const t0 = T.topics + b * BAR; grooveBar(t0, TP[b], T.flash, 2); pad(t0, CH[TP[b]], BAR * 0.98, 0.6); for (let s = 0; s < 16; s++) if (s % 4 !== 0) hat(t0 + s * step, 0.25); }
-for (let i = 0; i < TL.TXT.topics.length; i++) { const ti = T.topics + i * T.step; swish(ti, 0.9, true); glock(ti, [76, 81, 79, 84, 76, 77, 81, 84, 76, 79, 84, 88, 79, 83, 86, 88][i % 16], 0.35); }
-crash(T.topics, 0.9); boom(T.topics, 0.6);
-/* Rückblende im Achteltakt, dann die Frage: Wirbel und Steigen bis zur Stille */
-for (let i = 0; i < 8; i++) { const ti = T.flash + i * T.fstep; kick(ti, 0.8 + i * 0.04); swish(ti, 0.6); stab(ti, CH.G, 0.08, 0.5); }
-roll(T.flash, T.silence, 0.9); riser(T.flash, T.silence - T.flash); pad(T.ask, [55, 59, 62, 65], T.silence - T.ask, 1.0); bass(T.ask, 31, T.silence - T.ask, 0.8);
-for (let i = 0; i < 6; i++) { tock(T.ask + i * 0.25, true); kick(T.ask + i * 0.25, 0.5 + i * 0.08); }
-revCym(T.drop, 0.45, 1.2);
-/* Drop: Logo-Einschlag, dann Groove mit eigener Blechmelodie; Stempel-Pling je Rolle */
-boom(T.drop, 1.2); braam(T.drop, [36, 43, 48], 1.6, 1.1); crash(T.drop, 1.1); kick(T.drop, 1.3);
-const DP = ['C', 'Am', 'F', 'G'], MEL = [[[0, 72, 1], [1, 76, 1], [2, 79, 1.5], [3.5, 77, 0.5]], [[0, 76, 1], [1, 72, 1], [2, 74, 2]], [[0, 77, 1], [1, 76, 0.5], [1.5, 74, 0.5], [2, 72, 2]], [[0, 74, 1], [1, 76, 1], [2, 79, 2]]];
-for (let b = 0; b < 4; b++) { const t0 = T.drop + b * BAR; if (t0 >= T.end) break; grooveBar(t0, DP[b], T.end, b === 0 ? 1 : 2); pad(t0, CH[DP[b]], BAR * 0.95, 0.6);
-  for (const [qq, m, l] of MEL[b]) { const tt = t0 + qq * beat; if (tt > T.richtigen - 0.01 && tt < T.end - 0.05) brass(tt, m, Math.min(l * beat * 0.9, T.end - tt - 0.05), 0.75); } }
-for (let i = 0; i < 8; i++) { const ti = T.roles + i * T.rstep; swish(ti, 0.8); glock(ti + 0.2, [84, 88][i % 2], 0.55); }
-kick(T.finden, 1.2); crash(T.finden, 0.8); boom(T.finden, 0.6);
-for (let i = 0; i < 4; i++) tock(T.kommen + i * 0.08, i === 3); boom(T.kommen, 0.7);
-/* Schluss */
-{ const t0 = T.end; boom(t0, 1); kick(t0, 1.2); crash(t0, 1); [60, 64, 67, 72].forEach((m) => brass(t0, m, 1.6, 0.55)); bass(t0, 36, 1.8, 1); pad(t0 + 0.4, [60, 64, 67, 72], DUR - t0 - 1.0, 1.3);
-  for (let i = 0; i < 12; i++) glock(t0 + 0.6 + i * 0.22, [84, 88, 91, 96, 91, 88, 84, 79, 84, 88, 91, 96][i], 0.3); }
+/* Intro: vier Einschläge, der letzte riesig mit Chor */
+T.intro.forEach((ti, i) => { const big = i === 3; boom(ti, 0.7 + i * 0.15); taiko(ti, 1.1, 55); kick(ti, 1.2); braam(ti, [26, 33, 38].map((m) => m + [0, 0, 3, 0][i]), big ? 2.2 : 0.48, big ? 1.3 : 0.9, big ? 1 : 0.6); if (big) { crash(ti, 1.1); choir(ti, [62, 65, 69], 1.6, 1); } });
+/* „kommt 2027.“: Uhr tickt, Streicher-Puls, Taiko-Aufbau */
+for (let i = 0; i < 12; i++) tock(T.kommt + i * step * 2, i % 2 === 0);
+strings16(T.kommt, T.topics, (i) => [38, 38, 50, 38][i % 4], 0.8, 1200); riser(T.kommt + 0.2, T.topics - T.kommt - 0.2);
+[0, 0.75, 1.0, 1.25].forEach((o) => taiko(T.kommt + 0.5 + o * 0.8, 0.8));
+/* Themen (16 × 0,5 s): Ostinato, Taikos, Backbeat; Chor ab Takt 3 */
+const TP = ['Dm', 'Bb', 'F', 'C'], OST = [0, 0, 12, 0, 7, 0, 12, 15];
+for (let b = 0; b < 4; b++) { const t0 = T.topics + b * BAR, ch = TP[b], r = R[ch] + 12;
+  strings16(t0, t0 + BAR, (i) => r + OST[i % 8], 1, 2000 + b * 400); bass(t0, R[ch] - 12 + 12, BAR * 0.95, 0.8); braam(t0, [R[ch] - 12, R[ch] - 5], BAR, 0.45, 0.3);
+  for (let k = 0; k < 4; k++) { const tb = t0 + k * beat; kick(tb, 1); taiko(tb, 0.6 + (k === 0 ? 0.3 : 0), 70); if (k % 2) { snare(tb, 1); clap(tb, 0.5); } hat(tb + beat / 2, 0.5); }
+  if (b >= 2) choir(t0, D[ch].map((m) => m + 12), BAR, 0.8); crash(t0, 0.5); }
+TL.TXT.topics.forEach((_, i) => { swish(T.topics + i * T.step, 0.9); glock(T.topics + i * T.step, [74, 77, 81, 86][i % 4] + (i >= 8 ? 3 : 0), 0.25); });
+/* Rückblende: Taiko in Achteln, dann Frage: nur Herzschlag, Shepard-Riser, Streicher-Tremolo, Chor schwillt */
+for (let i = 0; i < 8; i++) { taiko(T.flash + i * T.fstep, 0.6 + i * 0.06, 75 + i * 3); swish(T.flash + i * T.fstep, 0.5); }
+strings16(T.flash, T.silence, (i) => 50 + [0, 3, 7, 12][Math.floor(i / 4) % 4], 0.9, 3500); shepard(T.flash, T.silence - T.flash, 1.2);
+for (let i = 0; i < 6; i++) { boom(T.ask + i * 0.25, 0.25 + i * 0.05); tock(T.ask + i * 0.25, true); }
+choir(T.ask, [57, 62, 65, 69], T.silence - T.ask + 0.2, 1.1, 1); braam(T.ask, [26, 33], T.silence - T.ask, 0.6, 0.4);
+revSwell(T.drop, 0.5, 1.3);
+/* Drop: F-Dur, volle Hymne */
+boom(T.drop, 1.4); braam(T.drop, [29, 36, 41], 2.4, 1.3, 1); crash(T.drop, 1.2); kick(T.drop, 1.4); taiko(T.drop, 1.3, 50); choir(T.drop, [65, 69, 72, 77], 2, 1.1);
+const DP = ['F', 'C', 'Dm', 'Bb'], HYM = [[[0, 72, 1.5], [1.5, 74, 0.5], [2, 76, 1], [3, 77, 1]], [[0, 79, 2], [2, 76, 1], [3, 72, 1]], [[0, 74, 1.5], [1.5, 76, 0.5], [2, 77, 1], [3, 74, 1]], [[0, 77, 1], [1, 76, 1], [2, 74, 1], [3, 72, 1]]];
+for (let b = 0; b < 4; b++) { const t0 = T.drop + b * BAR, ch = DP[b]; if (t0 >= T.end - 1e-6) break;
+  strings16(t0, Math.min(t0 + BAR, T.end), (i) => R[ch] + 12 + [0, 12, 7, 12, 0, 12, 7, 15][i % 8] - (ch === 'Dm' && [7].includes(i % 8) ? 0 : 0), 1, 3200); bass(t0, R[ch], BAR * 0.95, 1);
+  choir(t0, D[ch].map((m) => m + 12), BAR, 0.9); pad(t0, D[ch].map((m) => m + 12), BAR * 0.95, 0.5);
+  for (let k = 0; k < 4; k++) { const tb = t0 + k * beat; kick(tb, 1.15); if (k % 2) { snare(tb, 1.2); clap(tb, 0.7); } taiko(tb + beat / 2, 0.5, 80); hat(tb + beat / 2, 0.6, k === 3); for (const s of [1, 3]) hat(tb + s * step, 0.3); }
+  for (const [qq, m, l] of HYM[b]) { const tt = t0 + qq * beat; if (tt >= T.richtigen - 0.01) { brass(tt, m, l * beat * 0.95, 0.9); brass(tt, m - 12, l * beat * 0.95, 0.6); } }
+  if (b > 0) crash(t0, 0.7); }
+for (let i = 0; i < 8; i++) { const ti = T.roles + i * T.rstep + 0.25; glock(ti, [84, 88, 91, 89][i % 4], 0.5); }
+boom(T.finden, 0.8); taiko(T.finden, 1, 55); boom(T.kommen, 0.8); for (let i = 0; i < 4; i++) taiko(T.kommen + i * 0.08, 0.6, 70 + i * 6);
+/* Schluss: riesiger F-Dur-Akkord, Chor, Glocken */
+{ const t0 = T.end; boom(t0, 1.4); kick(t0, 1.3); taiko(t0, 1.3, 50); crash(t0, 1.2); braam(t0, [29, 36, 41, 45], DUR - t0, 1.1, 0.8); choir(t0, [65, 69, 72, 77], DUR - t0, 1.2);
+  [65, 69, 72, 77].forEach((m) => brass(t0, m, 2.2, 0.7)); bass(t0, 29, DUR - t0, 1); for (let i = 0; i < 12; i++) glock(t0 + 0.6 + i * 0.22, [84, 89, 93, 96, 93, 89, 84, 81, 84, 89, 93, 96][i], 0.3); }
 /* Hall, Master */
 function reverb(inL, inR, room, damp) { const sc = SR / 44100, combs = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617], aps = [556, 441, 341, 225];
   const mk = (sp) => ({ c: combs.map((d) => ({ b: new Float32Array(Math.round((d + sp) * sc)), i: 0, f: 0 })), a: aps.map((d) => ({ b: new Float32Array(Math.round((d + sp) * sc)), i: 0 })) });
   const run = (x, ch) => { let y = 0; for (const c of ch.c) { const o = c.b[c.i]; c.f = o * (1 - damp) + c.f * damp; c.b[c.i] = x * 0.015 + c.f * room; c.i = (c.i + 1) % c.b.length; y += o; } for (const a of ch.a) { const o = a.b[a.i]; a.b[a.i] = y + o * 0.5; a.i = (a.i + 1) % a.b.length; y = o - y; } return y; };
   const L = mk(0), R = mk(23), oL = new Float32Array(N), oR = new Float32Array(N); for (let i = 0; i < N; i++) { const x = inL[i] + inR[i]; oL[i] = run(x, L); oR[i] = run(x, R); } return [oL, oR]; }
-const [rvL, rvR] = reverb(REV[0], REV[1], 0.8, 0.3), ML = new Float32Array(N), MR = new Float32Array(N); let hpL = 0, hpR = 0, xl = 0, xr = 0, pk = 0;
+const [rvL, rvR] = reverb(REV[0], REV[1], 0.88, 0.25), ML = new Float32Array(N), MR = new Float32Array(N); let hpL = 0, hpR = 0, xl = 0, xr = 0, pk = 0;
 for (let i = 0; i < N; i++) { const L = MUS[0][i] + rvL[i] + DRY[0][i], R = MUS[1][i] + rvR[i] + DRY[1][i]; hpL = 0.9974 * (hpL + L - xl); xl = L; hpR = 0.9974 * (hpR + R - xr); xr = R; ML[i] = hpL; MR[i] = hpR; pk = Math.max(pk, Math.abs(hpL), Math.abs(hpR)); }
 let pk2 = 0; for (let i = 0; i < N; i++) { ML[i] = ML[i] / pk + SFX[0][i] * 0.8; MR[i] = MR[i] / pk + SFX[1][i] * 0.8; pk2 = Math.max(pk2, Math.abs(ML[i]), Math.abs(MR[i])); }
 const g = 1.15 / pk2, fade = Math.round(1.0 * SR), buf = Buffer.alloc(44 + N * 4);
 buf.write('RIFF', 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write('WAVE', 8); buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22); buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(N * 4, 40);
 for (let i = 0; i < N; i++) { const fd = i > N - fade ? (N - i) / fade : 1; buf.writeInt16LE(Math.round(Math.tanh(ML[i] * g) * 0.89 * fd * 32767), 44 + i * 4); buf.writeInt16LE(Math.round(Math.tanh(MR[i] * g) * 0.89 * fd * 32767), 46 + i * 4); }
-writeFileSync(OUT, buf); console.log(`wrote ${OUT} (The Next Big Thing: Trailer-Beat, ${DUR}s @ ${BPM} BPM)`);
+writeFileSync(OUT, buf); console.log(`wrote ${OUT} (The Next Big Thing: epischer Trailer-Score, ${DUR}s @ ${BPM} BPM)`);

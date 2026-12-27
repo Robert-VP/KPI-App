@@ -16,7 +16,7 @@
 <canvas id="c"></canvas>
 <script type="module">
 import { clamp, lerp, spring, springType, hash } from '../../lib/motion.js';
-import { T, TXT, DUR } from './timeline.mjs';
+import { T, TXT, DUR, POS, WALL } from './timeline.mjs';
 
 /* ============================================================
    „The Next Big Thing“: Neujahrs-Trailer in der VP-CI (9:16 und 4:5). Harte Schnitte im Takt (120 BPM), Farbwechsel zwischen
@@ -158,22 +158,38 @@ function dropScene(u) { ctx.fillStyle = CI.bg; ctx.fillRect(0, 0, W, H); motif()
   if (logo.naturalWidth) { const s = u < 0.13 ? lerp(3.2, 1, eIn(u / 0.13)) : 1, lw = LW_ * s, lh = lw * logo.naturalHeight / logo.naturalWidth; ctx.save(); ctx.globalAlpha = clamp(u / 0.05); ctx.drawImage(logo, W / 2 - lw / 2, LY + LW_ * 0.45 * logo.naturalHeight / logo.naturalWidth - lh / 2 + LW_ * 0.0, lw, lh); ctx.restore(); }
   if (u > 0.13) SHK = Math.max(SHK, Math.exp(-(u - 0.13) * 8) * 22);
   const f = fit(TXT.richtigen, CW, (TALL ? 150 : 120) * U, 1), lh = LW_ * logo.naturalHeight / Math.max(1, logo.naturalWidth); big([TXT.richtigen], W / 2, LY + lh + f.px * 1.5, f.px, CI.navy, T.richtigen, { align: 'center', grad: [CI.navy, CI.steel], k: 900 }); }
-const CH_ = (TALL ? 470 : 370) * U, CY = H * (TALL ? 0.53 : 0.56);
-function card(j, x, y, rot, sc, stamp) { const dark = j % 2 === 1, pad = 46 * U; ctx.save(); ctx.translate(x + CW / 2, y); ctx.rotate(rot); ctx.scale(sc, sc); ctx.translate(-CW / 2, -CH_ / 2);
-  ctx.shadowColor = 'rgba(15,53,86,0.22)'; ctx.shadowBlur = 40 * U; ctx.shadowOffsetY = 16 * U; ctx.fillStyle = dark ? CI.navy : '#FFFFFF'; rr(0, 0, CW, CH_, 28 * U); ctx.fill(); ctx.shadowColor = 'transparent';
-  ctx.fillStyle = CI.gold; rr(pad, pad + 12 * U, 46 * U, 6 * U, 3 * U); ctx.fill(); text('GESUCHT · ' + String(j + 1).padStart(2, '0'), pad + 62 * U, pad + 21 * U, 800, 22 * U, dark ? CI.hell : CI.steel, 'left', 5.5 * U);
-  const f = fit(TXT.roles[j], CW - 2 * pad, (TALL ? 112 : 92) * U, 2); f.lines.forEach((l, i) => { ctx.font = `800 ${f.px}px ${FF}`; ctx.letterSpacing = `${-0.025 * f.px}px`; ctx.fillStyle = dark ? '#FFFFFF' : CI.ink; ctx.fillText(l, pad, CH_ - pad - (f.lines.length - 1 - i) * f.px * 1.04); ctx.letterSpacing = '0px'; });
-  if (stamp > 0) { const s = Math.max(0.001, stamp), sw = 300 * U, sh = 72 * U; ctx.save(); ctx.translate(CW - pad - sw / 2, pad + sh / 2 - 6 * U); ctx.rotate(-0.08); ctx.scale(s, s); ctx.fillStyle = CI.gold; rr(-sw / 2, -sh / 2, sw, sh, sh / 2); ctx.fill();
-    ctx.strokeStyle = CI.navy; ctx.lineWidth = 7 * U; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-sw / 2 + 34 * U, 0); ctx.lineTo(-sw / 2 + 48 * U, 14 * U); ctx.lineTo(-sw / 2 + 72 * U, -14 * U); ctx.stroke(); text('GEFUNDEN', -sw / 2 + 92 * U, 10 * U, 800, 27 * U, CI.navy, 'left', 3 * U); ctx.restore(); }
-  ctx.restore(); }
-function role(i, u) { ctx.fillStyle = CI.bg; ctx.fillRect(0, 0, W, H); motif(); drawLogo();
-  const fin = (j) => ({ x: M + (hash(j * 4.1) - 0.5) * 30 * U, y: CY + (hash(j * 2.3) - 0.5) * 30 * U, r: (hash(j * 6.7) - 0.5) * 0.09 });
-  for (let j = Math.max(0, i - 2); j < i; j++) { const f = fin(j); card(j, f.x, f.y, f.r, 1, 1); }
-  const f = fin(i), dir = i % 2 ? -1 : 1, e = eOut(u / 0.16); card(i, f.x + dir * (1 - e) * W * 0.9, f.y + (1 - e) * 120 * U, lerp(dir * 0.25, f.r, e), 1 + (1 - e) * 0.15, spring(u - 0.2, 420, 16));
-  if (u > 0.16) SHK = Math.max(SHK, Math.exp(-(u - 0.16) * 18) * 9); }
+// Kachelwand wie im Imagefilm: alle Positionen in Reihen, die abwechselnd nach links und rechts ziehen; auf jedem Schlag wird eine Kachel nahe der Mitte „gefunden“
+const NR = TALL ? 6 : 5, TWW = (TALL ? 560 : 460) * U, TH = (TALL ? 168 : 128) * U, TG = (TALL ? 22 : 16) * U, TS = TALL ? 1.3 : 1.05;
+const ROWS = Array.from({ length: NR }, (_, r) => POS.slice(Math.floor(r * POS.length / NR), Math.floor((r + 1) * POS.length / NR)));
+const WHP = (TALL ? 64 : 52) * U, WY0 = H * (TALL ? 0.13 : 0.1);
+const WHL = WALL.head.split(/(?<=\.) /), ROWY = WY0 + 30 * U + WHP * (1 + 1.06 * (WHL.length - 1)) + (TALL ? 70 : 46) * U;
+function rowX(r, time) { const row = ROWS[r], total = row.length * (TWW + TG) - TG, travel = Math.max(0, total - CW) + 120 * U, pp = clamp((time - T.roles - 0.2) / (T.finden - T.roles - 0.3)), pan = pp * pp * (3 - 2 * pp) * 0.85 + pp * 0.15;
+  return M - 60 * U - (r % 2 ? travel * (1 - pan) : travel * pan); }
+const FOUND = Array.from({ length: 8 }, (_, k) => { const tk = T.roles + k * T.rstep + 0.25, r = (k * 2 + (k > 3 ? 1 : 0)) % NR, x0 = rowX(r, tk), row = ROWS[r]; let best = 0, bd = 1e9;
+  row.forEach((_, j) => { const d = Math.abs(x0 + j * (TWW + TG) + TWW / 2 - W / 2); if (d < bd) { bd = d; best = j; } }); return { r, j: best, t0: tk }; });
+function role(i, u) { const s0 = T.roles; ctx.fillStyle = CI.deep; ctx.fillRect(0, 0, W, H); bgTri(60, '#FFFFFF', 0.04, u * 0.3);
+  eyebrow(WALL.eyebrow, M, WY0, s0, CI.hell); big(WHL, M, WY0 + 30 * U + WHP, WHP, '#FFFFFF', s0 + 0.1, { k: 700, lh: 1.06, dot: false });
+  for (let r = 0; r < NR; r++) { const row = ROWS[r], q = springType(t - s0 - 0.05 - r * 0.06, 500); if (q <= 0) continue; const x0 = rowX(r, t), y = ROWY + r * (TH + TG);
+    ctx.save(); ctx.globalAlpha = clamp(q * 1.5); ctx.translate((1 - q) * (r % 2 ? -1 : 1) * W * 0.5, 0);
+    row.forEach((it, j) => { const bx = x0 + j * (TWW + TG); if (bx > W || bx + TWW < 0) return; const F = FOUND.find((f) => f.r === r && f.j === j && t >= f.t0), fp = F ? spring(t - F.t0, 420, 16) : 0;
+      ctx.save(); if (F) { const sc = 1 + 0.08 * Math.max(0, 1 - (t - F.t0) / 0.25); ctx.translate(bx + TWW / 2, y + TH / 2); ctx.scale(sc, sc); ctx.translate(-bx - TWW / 2, -y - TH / 2); }
+      ctx.fillStyle = F ? 'rgba(232,195,60,0.16)' : 'rgba(255,255,255,0.08)'; rr(bx, y, TWW, TH, 18 * U); ctx.fill(); ctx.strokeStyle = F ? CI.gold : 'rgba(255,255,255,0.18)'; ctx.lineWidth = (F ? 3 : 1.5) * U; ctx.stroke();
+      const pad = 24 * U * TS, fs = (s, w, px, mw) => { ctx.font = `${w} ${px}px ${FF}`; while (px > 10 && ctx.measureText(s).width > mw) { px -= 0.5; ctx.font = `${w} ${px}px ${FF}`; } return px; }; rr(bx, y, TWW, TH, 18 * U); ctx.clip();
+      text(it[0], bx + pad, y + TH * 0.27, 800, 15 * U * TS, CI.gold, 'left', 3 * U);
+      ctx.font = `700 ${fs(it[1], 700, 27 * U * TS, TWW - 2 * pad)}px ${FF}`; ctx.fillStyle = '#FFFFFF'; ctx.fillText(it[1], bx + pad, y + TH * 0.58);
+      text(it[2], bx + pad, y + TH * 0.84, 400, fs(it[2], 400, 19 * U * TS, TWW - 2 * pad - (F ? 150 * U * TS : 0)), CI.hell);
+      if (fp > 0) { const s = Math.max(0.001, fp) * TS, bw = 140 * U, bh = 34 * U; ctx.save(); ctx.translate(bx + TWW - pad - bw * TS / 2, y + TH * 0.78); ctx.scale(s, s); ctx.fillStyle = CI.gold; rr(-bw / 2, -bh / 2, bw, bh, bh / 2); ctx.fill();
+        ctx.strokeStyle = CI.navy; ctx.lineWidth = 4 * U; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-bw / 2 + 16 * U, 0); ctx.lineTo(-bw / 2 + 23 * U, 7 * U); ctx.lineTo(-bw / 2 + 35 * U, -7 * U); ctx.stroke(); text('GEFUNDEN', -bw / 2 + 44 * U, 6 * U, 800, 15 * U, CI.navy, 'left', 1.5 * U); ctx.restore(); }
+      ctx.restore(); });
+    ctx.restore(); }
+  const fg = ctx.createLinearGradient(0, 0, W, 0); fg.addColorStop(0, 'rgba(10,22,38,0.95)'); fg.addColorStop(0.06, 'rgba(10,22,38,0)'); fg.addColorStop(0.94, 'rgba(10,22,38,0)'); fg.addColorStop(1, 'rgba(10,22,38,0.95)'); ctx.fillStyle = fg; ctx.fillRect(0, ROWY - 10 * U, W, NR * (TH + TG) + 20 * U);
+  const ns = st(s0 + 0.6, 300); if (ns > 0) { ctx.save(); ctx.globalAlpha = ns; text(WALL.note, M, ROWY + NR * (TH + TG) + 34 * U, 400, 21 * U, CI.hell); ctx.restore(); }
+  const k = FOUND.findIndex((f) => t >= f.t0 && t < f.t0 + 0.3); if (k >= 0) SHK = Math.max(SHK, Math.exp(-(t - FOUND[k].t0) * 18) * 5); }
 function finden(u) { ctx.fillStyle = CI.navy; ctx.fillRect(0, 0, W, H); bgTri(50, '#FFFFFF', 0.05, u); ctx.save(); punch(u, 0.12, 0, 0.25);
   const f = fit(TXT.finden, CW, (TALL ? 200 : 160) * U, 2), y0 = H * 0.46 - (f.lines.length - 1) * f.px * 0.5; big(f.lines, M, y0, f.px, '#FFFFFF', T.finden, { k: 900 });
-  const s = st(T.finden + 0.45, 300); if (s > 0) { ctx.globalAlpha = s; const l2 = wrap('Personalberatung für TGA, Versorgungstechnik und Industrie. Seit 1992.', CW, 600, 36 * U); l2.forEach((l, j) => text(l, M, y0 + (f.lines.length - 1) * f.px * 1.04 + 110 * U + j * 48 * U + (1 - s) * 20 * U, 600, 36 * U, CI.hell)); } ctx.restore(); SHK = Math.max(SHK, Math.exp(-u * 12) * 10); }
+  const s = st(T.finden + 0.45, 300), yb = y0 + (f.lines.length - 1) * f.px * 1.04 + (TALL ? 130 : 100) * U; if (s > 0) { ctx.save(); ctx.globalAlpha = s; const px1 = (TALL ? 50 : 42) * U, dy = (1 - s) * 20 * U;
+    const p1 = '2027: ', p2 = '35 Jahre', p3 = ' für Sie am Markt.'; let x = M; ctx.font = `700 ${px1}px ${FF}`; for (const [str, col] of [[p1, '#FFFFFF'], [p2, CI.gold], [p3, '#FFFFFF']]) { ctx.fillStyle = col; ctx.fillText(str, x, yb + dy); x += ctx.measureText(str).width; }
+    wrap('Personalberatung für TGA, Versorgungstechnik und Industrie.', CW, 600, 34 * U).forEach((l, j) => text(l, M, yb + px1 * 1.3 + j * 46 * U + dy, 600, 34 * U, CI.hell)); ctx.restore(); } SHK = Math.max(SHK, Math.exp(-u * 12) * 10); }
 // 2027: Übergang von „kann kommen“ (groß, Mitte) zur Schlusskarte (kleiner, unten)
 const PK = fit('2027', CW, (TALL ? 420 : 330) * U, 1).px, PE = PK * (TALL ? 0.72 : 0.6), YK = H * (TALL ? 0.5 : 0.52), YE = H * (TALL ? 0.66 : 0.72);
 function year2027() { const m = ease((t - T.end) / 0.6), px = lerp(PK, PE, m), yb = lerp(YK, YE, m); ctx.font = `800 ${px}px ${FF}`; ctx.letterSpacing = `${-0.03 * px}px`; let x = M;
