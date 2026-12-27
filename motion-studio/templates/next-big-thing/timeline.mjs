@@ -1,19 +1,22 @@
-// „The Next Big Thing“: Neujahrs-Trailer in der VP-CI, 120 BPM (1 Schlag = 0,5 s), 26 s, 9:16 und 4:5.
+// „The Next Big Thing“: Neujahrs-Trailer in der VP-CI, 120 BPM (1 Schlag = 0,5 s), 30 s, 9:16 und 4:5.
 // Intro (THE / NEXT / BIG / THING) → 16 Themen im Halbsekundentakt → Rückblende im Achteltakt → „Und wer macht das alles möglich?“
-// → Stille → Drop: Logo + „Die Richtigen.“ → 8 Rollen → „Wir finden sie.“ → „2027 kann kommen.“ → Abschluss mit Fußband.
-export const BPM = 120, DUR = 26;
+// → Stille → Drop: „Die Richtigen.“ → Kachelwand der Positionen → Voß & Partner als die Personalberatung der Branche
+// → Zähler 34 → 35 Jahre am Markt → „Wir finden die Richtigen.“
+// → „2027 kann kommen.“ → Abschluss mit Fußband.
+export const BPM = 120, DUR = 30;
 export const T = {
   intro: [0, 0.5, 1.0, 1.5], kommt: 2.0, topics: 3.5, step: 0.5, flash: 11.5, fstep: 0.125, ask: 12.5, silence: 14.0,
-  drop: 14.5, richtigen: 15.0, roles: 15.5, rstep: 0.5, finden: 19.5, kommen: 21.0, end: 22.5, out: DUR,
+  drop: 14.5, roles: 15.5, rstep: 0.5, markt: 19.5, jahre: 21.5, flip: 22.5, claim: 23.5, kommen: 25.0, end: 26.5, out: DUR,
 };
 export const TXT = {
   intro: ['THE', 'NEXT', 'BIG', 'THING'], kommt: 'kommt 2027.',
   topics: ['Heizungstechnik', 'Wärmepumpen', 'Fernwärme', 'Kommunale Wärmeplanung', 'Lüftungstechnik', 'Klimatechnik', 'Gewerbliche Kältetechnik', 'Industrielle Kältetechnik', 'Natürliche Kältemittel',
     'Precision Cooling für Rechenzentren', 'Gebäudeautomation', 'Trinkwasserhygiene', 'Pumpentechnik', 'Armaturen', 'Tiefbau', 'Brandschutz'],
   ask: ['Und', 'wer', 'macht', 'das', 'alles', 'möglich?'],
-  richtigen: 'Die Richtigen.',
-  roles: ['Geschäftsführer', 'Niederlassungsleiter', 'Projektleiter', 'Vertriebsingenieure', 'Key Account Manager', 'Produktmanager', 'Konstrukteure', 'Werkleiter'],
-  finden: 'Wir finden sie.', kommen: ['2027', 'kann kommen.'],
+  richtigen: 'Die Richtigen.', richtigenSub: 'Führungskräfte und Spezialisten, die Technik voranbringen.',
+  markt: { eyebrow: 'IHR MARKTBEGLEITER SEIT 1992', head: 'Die Personalberatung der Branche.' },
+  jahre: { eyebrow: '1992 – 2027', line: 'Jahre für Sie am Markt.', sub: 'Danke für Ihr Vertrauen.' },
+  claimLine: 'Wir finden die Richtigen.', kommen: ['2027', 'kann kommen.'],
   eyebrow: 'SILVESTER 2026', endH: 'Guten Rutsch!', endS: 'Auf ein starkes 2027 mit den Richtigen an Bord',
   web: 'voss-partner.de', claim: 'Wir finden die Richtigen',
 };
