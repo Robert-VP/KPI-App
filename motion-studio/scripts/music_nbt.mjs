@@ -83,18 +83,19 @@ for (let b = 0; b < 4; b++) { const t0 = T.topics + b * BAR, ch = VC[b];
   for (let k = 0; k < 4; k++) { const tb = t0 + k * beat; kickB(tb, 0.9); if (k % 2) { clap(tb, 0.9); snare(tb, 0.6); } hat(tb + beat / 2, 0.45); } for (let s = 0; s < 16; s++) shaker(t0 + s * step, s % 2 ? 0.6 : 1);
   pad(t0, CH[ch], BAR * 0.95, 0.6); if (b === 0) crash(t0, 0.6); }
 TL.TXT.topics.forEach((_, i) => swish(T.topics + i * T.step, 0.6));
-/* Rückblende und Frage: Melodie verlangsamt auf Glocken über d-Moll, Taikos, Riser, Chor schwillt; dann Stille mit Sektkorken */
-play(T.topics, VERSE.filter(([b]) => b >= 16), (t, m, l) => { bell(t, m + 12, 0.7, 2); brass(t, m, l * 0.95, 0.5); });
-for (let i = 0; i < 8; i++) taiko(T.flash + i * T.fstep, 0.5 + i * 0.05, 75 + i * 3);
-pad(T.flash, CH.Dm, T.silence - T.flash, 0.8); strings16(T.flash, T.silence, (i) => 50 + [0, 3, 7, 12][Math.floor(i / 4) % 4], 0.7, 3000); shepard(T.ask, T.silence - T.ask, 1);
-const NW = TL.TXT.ask.flat().length; for (let i = 0; i < NW; i++) { tock(T.ask + i * T.wstep, true); taiko(T.ask + i * T.wstep, 0.3 + i * 0.05, 90); }
-choir(T.ask, [57, 60, 64, 67], T.silence - T.ask + 0.1, 1, 1); bass(13.5, 36, 0.45, 0.8);
-cork(T.silence, 1.2); bell(T.silence, 60, 0.9, 1.2);   // Auftakt „For …“
+/* Rückblende und „2027 wird groß …“: dieselbe Melodie und derselbe Beat laufen weiter (Strophe Takt 5/6 über F und C), Snare-Wirbel baut auf; dann Stille mit Sektkorken */
+play(T.topics, VERSE.filter(([b]) => b >= 16), (t, m, l) => { glock(t, m + 12, 0.8); pluck(t, m + 12, l * 0.9, 1.6, 0.1); pluck(t, m, l * 0.9, 0.9, -0.1); });
+[[T.flash, 'F', 4], [T.flash + 4 * beat, 'C', 1]].forEach(([t0, ch, nb]) => { pad(t0, CH[ch], nb * beat * 0.95, 0.7);
+  for (let k = 0; k < nb * 2; k++) { const tt = t0 + k * beat / 2; bass(tt, RT[ch] + (k % 2 ? 12 : 0), beat / 2 * 0.8, 0.75); if (k % 2) CH[ch].slice(1).forEach((m, j) => pluck(tt, m + 12, beat * 0.35, 0.6, (j - 1) * 0.4)); }
+  for (let k = 0; k < nb; k++) { const tb = t0 + k * beat; kickB(tb, 0.95); if (k % 2) clap(tb, 0.9); hat(tb + beat / 2, 0.5); for (let q = 0; q < 4; q++) shaker(tb + q * step, q % 2 ? 0.6 : 1); } });
+crash(T.flash, 0.5); roll(T.ask + 0.5, T.silence, 0.9); riser(T.ask, T.silence - T.ask);
+const NW = TL.TXT.ask.flat().length; for (let i = 0; i < NW; i++) tock(T.ask + i * T.wstep, true);
+cork(T.silence, 1.2); glock(T.silence, 72, 0.8); pluck(T.silence, 72, beat * 0.9, 1.6, 0.1);   // Auftakt „For …“ im selben Klang
 /* Drop: Kehrvers mit Bläsern, Chor, Glocken und vollem Beat */
 const DC = [[T.drop, 'F'], [T.drop + BAR, 'C'], [T.drop + 2 * BAR, 'F'], [T.drop + 3 * BAR, 'Bb'], [T.seal, 'F'], [T.seal + 2 * beat, 'Bb'], [T.seal + 3 * beat, 'C']];
 boom(T.drop, 0.8); crash(T.drop, 1.1); choir(T.drop, [65, 69, 72, 77], 2, 0.9);
-play(T.drop, CHORUS, (t, m, l) => { brass(t, m, l * 0.95, 0.9); brass(t, m + 12, l * 0.95, 0.45); bell(t, m + 12, 0.35, 1.2); });
-play(T.drop, LAST, (t, m, l) => { brass(t, m, l * 0.95, 0.9); brass(t, m + 12, l * 0.95, 0.45); bell(t, m + 12, 0.35, 1.2); });
+const LEAD = (t, m, l) => { glock(t, m + 12, 0.7); pluck(t, m + 12, l * 0.9, 1.4, 0.1); brass(t, m, l * 0.95, 0.8); brass(t, m + 12, l * 0.95, 0.35); };   // derselbe Glocken-/Zupfklang wie in der Strophe, Bläser verstärken
+play(T.drop, CHORUS, LEAD); play(T.drop, LAST, LEAD);
 DC.forEach(([t0, ch], k) => { const t1 = k + 1 < DC.length ? DC[k + 1][0] : T.end; choir(t0, CH[ch].map((m) => m + 12), t1 - t0, 0.7); pad(t0, CH[ch], (t1 - t0) * 0.95, 0.6);
   for (let tt = t0; tt < t1 - 1e-6; tt += beat / 2) { if (STOP(tt)) continue; const off = Math.round((tt - T.drop) / (beat / 2)) % 2; bass(tt, RT[ch] + (off ? 12 : 0), beat / 2 * 0.8, 0.8); if (off) CH[ch].slice(1).forEach((m, j) => pluck(tt, m + 12, beat * 0.35, 0.5, (j - 1) * 0.4)); } });
 for (let tb = T.drop; tb < T.end - 1e-6; tb += beat) { if (STOP(tb)) continue; const k = Math.round((tb - T.drop) / beat); kickB(tb, 1); if (k % 2) { clap(tb, 1); snare(tb, 0.9); } hat(tb + beat / 2, 0.6, true); for (let s = 0; s < 4; s++) shaker(tb + s * step, s % 2 ? 0.6 : 1);
