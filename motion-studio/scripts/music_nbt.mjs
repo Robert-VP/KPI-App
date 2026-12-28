@@ -67,9 +67,9 @@ const CH = { F: [53, 57, 60, 65], C: [48, 52, 55, 60], Bb: [46, 50, 53, 58], Dm:
 // „Auld Lang Syne“ (traditionell, gemeinfrei), F-Dur. Strophe über die Themen, Kehrvers ab dem Drop, Schlusszeile auf „Guten Rutsch!“
 const VERSE = [[-1, 60, 1], [0, 65, 1.5], [1.5, 65, 0.5], [2, 65, 1], [3, 69, 1], [4, 67, 1.5], [5.5, 65, 0.5], [6, 67, 1], [7, 69, 0.5], [7.5, 67, 0.5], [8, 65, 1.5], [9.5, 65, 0.5], [10, 69, 1], [11, 72, 1], [12, 74, 3], [15, 74, 1],
   [16, 72, 1.5], [17.5, 69, 0.5], [18, 69, 1], [19, 65, 1], [20, 67, 1]];
-const CHORUS = [[0, 65, 1.5], [1.5, 64, 0.5], [2, 65, 1], [3, 69, 1], [4, 67, 1.5], [5.5, 65, 0.5], [6, 67, 1], [7, 69, 1], [8, 65, 1.5], [9.5, 65, 0.5], [10, 69, 1], [11, 72, 1], [12, 74, 1]],
-  LAST = [[15, 65, 1.5], [16.5, 62, 0.5], [17, 62, 1], [18, 60, 1]];
-const STOP = (x) => x >= T.flip - 0.5 - 1e-6 && x < T.flip - 1e-6;
+const CHORUS = [[0, 65, 1.5], [1.5, 64, 0.5], [2, 65, 1], [3, 69, 1], [4, 67, 1.5], [5.5, 65, 0.5], [6, 67, 1], [7, 69, 1], [8, 65, 1.5], [9.5, 65, 0.5], [10, 69, 1], [11, 72, 1], [12, 74, 3], [15, 69, 1]],
+  LAST = [[16, 65, 1.5], [17.5, 62, 0.5], [18, 62, 1], [19, 60, 1]];   // Takt 5 = Schlusszeile, Auflösung auf F einen Schlag nach der Schlusskarte
+const STOP = () => false, FIN = T.drop + 10 * BAR / 2;   // Beat läuft ohne Pause durch; Schlussakkord auf dem Taktanfang nach der Schlusszeile
 
 /* Intro: vier Mitternachtsglocken auf THE / NEXT / BIG / THING, die letzte tief mit Pauke und Becken */
 T.intro.forEach((ti, i) => { bell(ti, [72, 69, 65, 53][i], i === 3 ? 0.8 : 0.55); taiko(ti, 0.3 + i * 0.05, 58); if (i === 3) { boom(ti, 0.3); crash(ti, 0.5); pad(ti, CH.F, 1.4, 0.8); } });
@@ -92,20 +92,20 @@ crash(T.flash, 0.5); roll(T.ask + 0.5, T.silence, 0.5); riser(T.ask, T.silence -
 const NW = TL.TXT.ask.flat().length; for (let i = 0; i < NW; i++) tock(T.ask + i * T.wstep, true);
 cork(T.silence, 0.35); glock(T.silence, 72, 0.8); pluck(T.silence, 72, beat * 0.9, 1.6, 0.1);   // Auftakt „For …“ im selben Klang
 /* Drop bis Schluss: Kehrvers im selben Klang und Beat wie die Strophe, nur etwas voller (Becken, Klatschen, mehr Zupfakkorde). Keine neuen Klangfarben. */
-const DC = [[T.drop, 'F'], [T.drop + BAR, 'C'], [T.drop + 2 * BAR, 'F'], [T.drop + 3 * BAR, 'Bb'], [T.seal, 'F'], [T.seal + 2 * beat, 'Bb'], [T.seal + 3 * beat, 'C']];
+const DC = [[T.drop, 'F'], [T.drop + BAR, 'C'], [T.drop + 2 * BAR, 'F'], [T.drop + 3 * BAR, 'Bb'], [T.drop + 4 * BAR, 'F'], [T.drop + 4 * BAR + 2 * beat, 'C']];
 crash(T.drop, 0.8);
 const LEAD = (t, m, l) => { glock(t, m + 12, 0.8); pluck(t, m + 12, l * 0.9, 1.6, 0.1); pluck(t, m, l * 0.9, 0.9, -0.1); };
 play(T.drop, CHORUS, LEAD); play(T.drop, LAST, LEAD);
-DC.forEach(([t0, ch], k) => { const t1 = k + 1 < DC.length ? DC[k + 1][0] : T.end; pad(t0, CH[ch], (t1 - t0) * 0.95, 0.7);
+DC.forEach(([t0, ch], k) => { const t1 = k + 1 < DC.length ? DC[k + 1][0] : FIN; pad(t0, CH[ch], (t1 - t0) * 0.95, 0.7);
   for (let tt = t0; tt < t1 - 1e-6; tt += beat / 2) { if (STOP(tt)) continue; const off = Math.round((tt - T.drop) / (beat / 2)) % 2; bass(tt, RT[ch] + (off ? 12 : 0), beat / 2 * 0.8, 0.8); if (off) CH[ch].slice(1).forEach((m, j) => pluck(tt, m + 12, beat * 0.35, 0.65, (j - 1) * 0.4)); } });
-for (let tb = T.drop; tb < T.end - 1e-6; tb += beat) { if (STOP(tb)) continue; const k = Math.round((tb - T.drop) / beat); kickB(tb, 1); if (k % 2) { clap(tb, 1); snare(tb, 0.6); } hat(tb + beat / 2, 0.55); for (let q = 0; q < 4; q++) shaker(tb + q * step, q % 2 ? 0.6 : 1);
+for (let tb = T.drop; tb < FIN - 1e-6; tb += beat) { if (STOP(tb)) continue; const k = Math.round((tb - T.drop) / beat); kickB(tb, 1); if (k % 2) { clap(tb, 1); snare(tb, 0.6); } hat(tb + beat / 2, 0.55); for (let q = 0; q < 4; q++) shaker(tb + q * step, q % 2 ? 0.6 : 1);
   if (k % 8 === 0 && k) crash(tb, 0.45); }
 /* Messen und Zähler: nur Holz-Ticks und Glockenspiel, dieselbe Klangfarbe wie die Melodie */
 TL.MESSEN.forEach((m, k) => { const tk = T.messen + k * T.mstep; tock(tk, k % 2 === 0); if (m[3]) [77, 81].forEach((n) => glock(tk, n, 0.4)); }); [77, 81, 84].forEach((n) => glock(T.mhl, n, 0.3));
-for (let k = 1; k <= 34; k++) { const tt = T.jahre + 0.05 + 0.55 * (1 - Math.cbrt(1 - k / 34)); if (k % 2 === 0 || k > 28) tock(tt, k > 30); } riser(T.flip - 0.5, 0.5);
-kickB(T.flip, 1); crash(T.flip, 0.8); [74, 77, 82, 86].forEach((m, i) => glock(T.flip + i * 0.04, m, 0.45)); CH.Bb.slice(1).forEach((m, j) => pluck(T.flip, m + 12, beat * 0.9, 0.8, (j - 1) * 0.4));
+for (let k = 1; k <= 34; k++) { const tt = T.jahre + 0.05 + 0.55 * (1 - Math.cbrt(1 - k / 34)); if (k % 2 === 0 || k > 28) tock(tt, k > 30); }
+crash(T.flip, 0.8); [74, 77, 82, 86].forEach((m, i) => glock(T.flip + i * 0.04, m, 0.45)); 
 /* Schluss: „… auld lang syne“ löst auf F-Dur auf, im selben Klang ausklingend */
-{ const t0 = T.end; kickB(t0, 1); crash(t0, 0.8); pad(t0, CH.F, DUR - t0 - 0.2, 0.9); bass(t0, 29, 2.4, 0.9); LEAD(t0, 65, 6);
+{ const t0 = FIN; kickB(t0, 1); crash(t0, 0.8); pad(t0, CH.F, DUR - t0 - 0.2, 0.9); bass(t0, 29, 2.4, 0.9); LEAD(t0, 65, 6);
   CH.F.forEach((m, j) => pluck(t0, m + 12, 2.5, 0.8, (j - 1.5) * 0.3)); for (let i = 0; i < 10; i++) glock(t0 + 0.5 + i * 0.2, [84, 89, 93, 96, 93, 89, 84, 89, 93, 101][i], 0.25); }
 /* Hall, Master */
 function reverb(inL, inR, room, damp) { const sc = SR / 44100, combs = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617], aps = [556, 441, 341, 225];
