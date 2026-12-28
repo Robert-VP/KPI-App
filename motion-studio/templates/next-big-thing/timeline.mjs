@@ -14,7 +14,7 @@ export const TXT = {
     'Precision Cooling für Rechenzentren', 'Gebäudeautomation', 'Trinkwasserhygiene', 'Pumpentechnik', 'Armaturen', 'Tiefbau', 'Brandschutz'],
   ask: [['2027', 'wird', 'groß.'], ['Für', 'die', 'ganze', 'Branche.']],
   mitten: 'Wir sind mittendrin.', messenEyebrow: 'MESSEN 2027',
-  seal: { n: '35', w: 'JAHRE', ring: 'PERSONALBERATUNG · SEIT 1992 · ' },
+  seal: { n: '35', w: 'JAHRE', ring: 'VOSS & PARTNER · SEIT 1992 · ' },
   markt: { eyebrow: 'IHR MARKTBEGLEITER', head: 'Die Personalberatung der Branche.' },
   jahre: { eyebrow: '1992 – 2027', line: 'Jahre am Markt.' },
   staerk: { danke: 'Danke für Ihr Vertrauen.', l1: 'Auf ein starkes', l2: '2027!' },
