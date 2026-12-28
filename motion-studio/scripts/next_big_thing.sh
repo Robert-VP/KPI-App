@@ -8,6 +8,6 @@ DUR=$(node --input-type=module -e "import { DUR } from './$T/timeline.mjs'; cons
 node scripts/music_nbt.mjs --timeline $T/timeline.mjs --out out/music_nbt.wav
 for f in $FORMATE; do W=${f%x*}; H=${f#*x}; KAN=instagram; [ "$H" = 1350 ] && KAN=linkedin
   ( node render.mjs --fps 60 --sub 4 --dur $DUR --w $W --h $H --page $T/index.html --out out/next_big_thing_${f}_silent.mp4 | grep -E "done|error" || true
-    bash scripts/mix.sh out/next_big_thing_${f}_silent.mp4 out/music_nbt.wav out/next_big_thing_${KAN}_$f.mp4 ) &
+    MIX_PRE=anull bash scripts/mix.sh out/next_big_thing_${f}_silent.mp4 out/music_nbt.wav out/next_big_thing_${KAN}_$f.mp4 ) &
 done
 wait

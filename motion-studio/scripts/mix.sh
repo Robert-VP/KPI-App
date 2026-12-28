@@ -5,8 +5,8 @@ set -euo pipefail
 V="${1:-out/silent.mp4}"
 A="${2:-out/music.wav}"
 O="${3:-out/final.mp4}"
-# gentle bus compression tames the transients so linear loudnorm can reach -14 without clipping
-PRE="acompressor=threshold=-14dB:ratio=3:attack=4:release=90:makeup=2,alimiter=limit=0.5:attack=2:release=60:level=false"
+# gentle bus compression tames the transients so linear loudnorm can reach -14 without clipping (MIX_PRE=anull skips it for tracks that are already limited cleanly)
+PRE="${MIX_PRE:-acompressor=threshold=-14dB:ratio=3:attack=4:release=90:makeup=2,alimiter=limit=0.5:attack=2:release=60:level=false}"
 # pass 1: measure
 M=$(ffmpeg -i "$A" -af "$PRE,loudnorm=I=-14:TP=-2.5:LRA=11:print_format=json" -f null - 2>&1 | sed -n '/^{/,/^}/p')
 g() { echo "$M" | python3 -c "import sys,json; print(json.load(sys.stdin)['$1'])"; }
