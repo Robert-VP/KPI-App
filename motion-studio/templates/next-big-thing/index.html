@@ -109,8 +109,16 @@ const drip = (r) => () => { const ph = (t * 1.7) % 1; o.save(); o.translate(0, -
 const spray = (r) => () => { for (let k = 0; k < 7; k++) { const ph = (t * 2.4 + k / 7) % 1; o.beginPath(); o.arc(r * (0.8 + ph * 1.1), r * (0.35 + ph * 0.7 + (hash(k * 3.3) - 0.5) * ph * 0.7), r * 0.08 * (1 - ph * 0.5), 0, Math.PI * 2); o.fill(); } };
 const flow = () => { for (let k = 0; k < 2; k++) for (const x0 of [-36, 16]) { o.beginPath(); o.arc(x0 + ((t * 1.8 + k * 0.5) % 1) * 20, 0, 2.6, 0, Math.PI * 2); o.fill(); } };
 
+// Sanitär: Waschtisch mit Armatur, Tropfen fällt; Rohrsysteme: Leitungen vor und hinter einer schraffierten Wand, Wasser fließt
+const sink = (r) => () => { o.beginPath(); o.moveTo(-r * 1.4, -r * 0.1); o.lineTo(r * 1.4, -r * 0.1); o.stroke(); o.beginPath(); o.moveTo(-r * 1.15, -r * 0.1); o.quadraticCurveTo(-r * 1.05, r * 0.85, 0, r * 0.85); o.quadraticCurveTo(r * 1.05, r * 0.85, r * 1.15, -r * 0.1); o.stroke();
+  o.beginPath(); o.moveTo(0, r * 0.85); o.lineTo(0, r * 1.2); o.quadraticCurveTo(0, r * 1.45, r * 0.25, r * 1.45); o.lineTo(r * 0.6, r * 1.45); o.stroke();
+  o.beginPath(); o.moveTo(r * 0.75, -r * 0.1); o.lineTo(r * 0.75, -r * 0.95); o.quadraticCurveTo(r * 0.75, -r * 1.25, r * 0.45, -r * 1.25); o.lineTo(-r * 0.1, -r * 1.25); o.lineTo(-r * 0.1, -r * 1.05); o.stroke(); o.beginPath(); o.moveTo(r * 0.55, -r * 0.8); o.lineTo(r * 1.05, -r * 0.8); o.stroke();
+  const ph = (t * 1.8) % 1; o.save(); o.translate(-r * 0.1, -r * 0.85 + ph * ph * r * 1.4); o.globalAlpha *= clamp((1 - ph) * 4); o.beginPath(); o.moveTo(0, -r * 0.2); o.quadraticCurveTo(r * 0.14, 0, 0, r * 0.1); o.quadraticCurveTo(-r * 0.14, 0, 0, -r * 0.2); o.fill(); o.restore(); };
+const wallPipes = (r) => () => { o.strokeRect(-r * 0.25, -r * 1.3, r * 0.5, r * 2.6); o.save(); o.beginPath(); o.rect(-r * 0.25, -r * 1.3, r * 0.5, r * 2.6); o.clip(); for (let k = -5; k < 7; k++) { o.beginPath(); o.moveTo(-r * 0.3, k * r * 0.35); o.lineTo(r * 0.3, k * r * 0.35 - r * 0.5); o.stroke(); } o.restore();
+  for (const [y, x] of [[-0.75, 1.6], [-0.25, 1.15]]) { o.beginPath(); o.moveTo(-x * r, r * 1.2); o.lineTo(-x * r, (y + 0.25) * r); o.quadraticCurveTo(-x * r, y * r, -(x - 0.25) * r, y * r); o.lineTo((x - 0.25) * r, y * r); o.quadraticCurveTo(x * r, y * r, x * r, (y + 0.25) * r); o.lineTo(x * r, r * 1.2); o.stroke(); }
+  o.save(); o.fillStyle = o.strokeStyle; for (let k = 0; k < 3; k++) { const q = (t * 1.1 + k / 3) % 1; o.beginPath(); o.arc(-r * 1.35 + q * r * 2.7, -r * 0.75, r * 0.09, 0, Math.PI * 2); o.fill(); } o.restore(); };
 const ICONS = [all(radiator(20), heat(20)), hpUnit(20), all(pipes(20), at(0, -16, flicker(13))), town(20), all(at(-12, 0, spin(fan(20), 7)), at(-12, 0, air(20))), split(20), all(coolCase(20), at(30, -24, spin(flake(9), 1.5))), all(factory(20), at(-24, -24, spin(flake(9), -1.5))),
-  molecule(20), all(rack(20), at(24, -18, spin(flake(10), 1.5))), building(20), all(shield(20), at(0, 0, drip(8))),
+  molecule(20), all(rack(20), at(24, -18, spin(flake(10), 1.5))), building(20), sink(20), wallPipes(20), all(shield(20), at(0, 0, drip(8))),
   all(pump(16), at(0, 0, () => { o.beginPath(); o.moveTo(-36, 0); o.lineTo(-16, 0); o.moveTo(16, 0); o.lineTo(36, 0); o.stroke(); o.strokeRect(-36, -8, 4, 16); o.strokeRect(32, -8, 4, 16); flow(); })), at(0, 8, valve(16)), at(0, -6, excavator(20)), all(extinguisher(26), spray(26))];
 const NT = ICONS.length;
 // Symbol mit Strichaufbau (Strichmuster läuft mit), Füllungen blenden mit
@@ -119,12 +127,11 @@ function drawIcon(i, x, y, R, col, p, rot = 0, lw = 9 * U, al = 1) { if (p <= 0)
 
 /* ---------- Szenen ---------- */
 const PAL = [{ bg: CI.navy, fg: '#FFFFFF', ic: CI.gold, sub: CI.hell }, { bg: CI.bg, fg: CI.ink, ic: CI.navy, sub: CI.steel }, { bg: CI.steel, fg: '#FFFFFF', ic: '#FFFFFF', sub: '#DCE8F5' }, { bg: CI.deep, fg: '#FFFFFF', ic: CI.gold, sub: CI.hell }];
-const SEQ = [0, 1, 2, 1, 3, 1, 0, 1, 2, 1, 3, 1, 0, 1, 2, 1];
+const SEQ = [0, 1, 2, 1, 3, 1, 0, 1, 2, 1, 3, 1, 0, 1, 2, 1, 3, 1];
 function scene() {
   if (t < T.kommt) { const i = Math.min(3, Math.floor(t / 0.5)); return { k: 'intro', i, t0: T.intro[i] }; }
   if (t < T.topics) return { k: 'kommt', i: 0, t0: T.kommt };
-  if (t < T.flash) { const i = Math.min(NT - 1, Math.floor((t - T.topics) / T.step)); return { k: 'topic', i, t0: T.topics + i * T.step }; }
-  if (t < T.ask) { const i = Math.min(7, Math.floor((t - T.flash) / T.fstep)); return { k: 'flash', i, t0: T.flash + i * T.fstep }; }
+  if (t < T.ask) { const i = Math.min(NT - 1, Math.floor((t - T.topics) / T.step)); return { k: 'topic', i, t0: T.topics + i * T.step }; }
   if (t < T.drop) return { k: 'ask', i: 0, t0: T.ask };
   if (t < T.mitten) { const i = Math.min(7, Math.floor((t - T.roles) / T.rstep)); return { k: 'role', i, t0: T.roles + i * T.rstep }; }
   if (t < T.markt) return { k: 'mitten', i: 0, t0: T.mitten };
@@ -146,7 +153,7 @@ function kommt(u) { ctx.fillStyle = CI.navy; ctx.fillRect(0, 0, W, H); bgTri(30,
   // Zeitstrahl läuft an
   const lp = clamp((t - T.kommt - 0.6) / 0.9); if (lp > 0) { ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(M, H * (TALL ? 0.72 : 0.78), CW, 6 * U); ctx.fillStyle = CI.gold; ctx.fillRect(M, H * (TALL ? 0.72 : 0.78), CW * eIn(lp), 6 * U); } }
 // vier Layouts im Wechsel: A Symbol oben/Wort unten, B Wort quer über das Bild, C Symbol seitlich angeschnitten, D geteiltes Bild
-const LAY = 'ACBDCABDABCDCBDA', SIDE = (i) => (LAY.slice(0, i).split('C').length % 2 ? -1 : 1);
+const LAY = 'ACBDCABDABCBADCBDA', SIDE = (i) => (LAY.slice(0, i).split('C').length % 2 ? -1 : 1);
 function topic(i, u) { const P = PAL[SEQ[i]], L = LAY[i], dir = i % 2 ? -1 : 1, t0 = T.topics + i * T.step, ip = eOut(u / 0.3), lw = (TALL ? 10 : 8.5) * U, word = TXT.topics[i];
   ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H); bgTri(i, P.fg, 0.06, u); ctx.save(); punch(u, 0.14, dir, 0.2);
   if (L === 'A') { const R = (TALL ? 230 : 150) * U, isc = 0.82 + 0.18 * springType(u, 500) + u * 0.08; drawIcon(i, W / 2, H * (TALL ? 0.36 : 0.32), R * isc, P.ic, ip, (1 - ip) * 0.3 * dir, lw);
@@ -163,9 +170,6 @@ function topic(i, u) { const P = PAL[SEQ[i]], L = LAY[i], dir = i % 2 ? -1 : 1, 
     ctx.strokeStyle = CI.gold; ctx.lineWidth = 10 * U; ctx.beginPath(); ctx.moveTo(-W, yl + sl); ctx.lineTo(0, yl + sl / 2); ctx.lineTo(W, yl - sl / 2); ctx.lineTo(2 * W, yl - sl); ctx.stroke(); ctx.restore();
     const f = fit(word, CW, (TALL ? 150 : 118) * U, 2), y0 = H * (TALL ? 0.76 : 0.79) - (f.lines.length - 1) * f.px * 0.52; big(f.lines, M, y0, f.px, P2.fg, t0 + 0.06, { k: 1100 }); }
   ctx.restore(); }
-const FL = [1, 6, 9, 13, 0, 4, 14, 10];
-function flash(i, u) { const P = PAL[[0, 1, 2, 1, 3, 1, 0, 2][i]], ic = FL[i]; ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H); bgTri(i + 40, P.fg, 0.07, u * 3);
-  ctx.save(); punch(u, 0.25, 0, 0.1); drawIcon(ic, W / 2, H * 0.46, (TALL ? 290 : 230) * U * (1 + i * 0.04), P.ic, 1, 0, (TALL ? 13 : 11) * U); ctx.restore(); SHK = Math.max(SHK, 6); }
 function ask(u) { ctx.fillStyle = CI.deep; ctx.fillRect(0, 0, W, H); const sz = t > T.silence ? 1 + eIn((t - T.silence) / 0.5) * 0.06 : 1; ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(sz, sz); ctx.translate(-W / 2, -H / 2);
   const L = TXT.ask.map((l) => l.join(' ')), px = Math.min(...L.map((l) => fit(l, CW, (TALL ? 140 : 118) * U, 1).px)), y0 = H / 2 - (L.length - 1) * px * 0.55 + px * 0.35; let wi = 0;
   TXT.ask.forEach((words, li) => { let x = M; for (const wd of words) { const t0 = T.ask + wi * T.wstep, s = springType(t - t0, 1200); if (s > 0) { const yy = y0 + li * px * 1.08; ctx.save(); ctx.beginPath(); ctx.rect(0, yy - px, W, px * 1.28); ctx.clip(); ctx.translate(0, (1 - s) * px);
@@ -261,7 +265,7 @@ function seek(time) {
   // Erschütterung wird vorab bestimmt, damit sie auf das ganze Bild wirkt
   ctx.save();
   const draw = () => { switch (S.k) {
-    case 'intro': intro(S.i, u); break; case 'kommt': kommt(u); break; case 'topic': topic(S.i, u); break; case 'flash': flash(S.i, u); break;
+    case 'intro': intro(S.i, u); break; case 'kommt': kommt(u); break; case 'topic': topic(S.i, u); break;
     case 'ask': ask(u); break; case 'role': role(S.i, u); break; case 'mitten': mittenScene(u); break; case 'jahre': jahreScene(u); break; case 'markt': marktScene(u); break;
     default: ctx.fillStyle = CI.bg; ctx.fillRect(0, 0, W, H); motif(); drawLogo(); endSeal(); endCard(); year2027(); rain(); } };
   draw(); ctx.restore();
@@ -275,7 +279,7 @@ function cover() { t = DUR; SHK = 0; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.glo
   const y = H * (TALL ? 0.27 : 0.25); eyebrow(TXT.eyebrow, M, y, -10); const a = fit('BIG THING', CW, (TALL ? 230 : 190) * U, 1);
   big(['THE NEXT'], M, y + 30 * U + a.px, a.px, CI.ink, -10, { dot: false }); big(['BIG THING'], M, y + 30 * U + a.px * 1.98, a.px, CI.ink, -10, { dot: false, grad: [CI.navy, CI.steel] });
   const ky = y + 30 * U + a.px * 1.98 + (TALL ? 70 : 48) * U, kp = (TALL ? 92 : 74) * U, kw = meas(TXT.kommt, 800, kp) + kp * 0.9; ctx.fillStyle = CI.navy; rr(M, ky, kw, kp * 1.5, kp * 0.3); ctx.fill(); big([TXT.kommt], M + kp * 0.4, ky + kp * 1.08, kp, CI.gold, -10, { k: 900, dot: false });
-  const ic = [0, 1, 6, 9, 10, 12, 13, 14], cols = 4, gy = ky + kp * 1.5 + (TALL ? 110 : 70) * U, cs = CW / cols, R = (TALL ? 56 : 40) * U; ic.forEach((k, j) => drawIcon(k, M + cs * (j % cols) + cs / 2, gy + Math.floor(j / cols) * cs * (TALL ? 0.95 : 0.7) + R, R, j === 3 ? CI.gold : CI.navy, 1, 0, 5 * U));
+  const ic = [0, 1, 6, 9, 10, 14, 15, 16], cols = 4, gy = ky + kp * 1.5 + (TALL ? 110 : 70) * U, cs = CW / cols, R = (TALL ? 56 : 40) * U; ic.forEach((k, j) => drawIcon(k, M + cs * (j % cols) + cs / 2, gy + Math.floor(j / cols) * cs * (TALL ? 0.95 : 0.7) + R, R, j === 3 ? CI.gold : CI.navy, 1, 0, 5 * U));
   footer(); }
 window.cover = cover; window.seek = seek; seek(0);
 </script>

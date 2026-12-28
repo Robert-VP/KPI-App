@@ -1,17 +1,18 @@
 // „The Next Big Thing“: Neujahrs-Trailer in der VP-CI, 120 BPM (1 Schlag = 0,5 s), 27,5 s, 9:16 und 4:5.
-// Intro (THE / NEXT / BIG / THING) → 16 Themen im Halbsekundentakt → Rückblende → „2027 wird groß. Für die ganze Branche.“ → Stille
+// Intro (THE / NEXT / BIG / THING) → 18 Themen im Halbsekundentakt → „2027 wird groß. Für die ganze Branche.“ → Stille
 // → Drop: Kachelwand „Und überall braucht es die passenden Köpfe.“ → „Wir sind mittendrin.“: Messen 2027, dann Zähler 34 → 35 Jahre
 // am Markt mit Jubiläums-Siegel → Logo „Die Personalberatung der Branche.“ (Siegel bleibt)
 // → „Guten Rutsch!“ mit Siegel neben dem Logo und Fußband.
 export const BPM = 120, DUR = 27.5;
 export const T = {
-  intro: [0, 0.5, 1.0, 1.5], kommt: 2.0, topics: 3.5, step: 0.5, flash: 11.5, fstep: 0.125, ask: 12.5, wstep: 0.2, silence: 14.0,
+  intro: [0, 0.5, 1.0, 1.5], kommt: 2.0, topics: 3.5, step: 0.5, flash: 11.5, fstep: 0.125,   // flash: nur noch Taktmarke für die Musik; die 18 Themen laufen bis T.ask
+  ask: 12.5, wstep: 0.2, silence: 14.0,
   drop: 14.5, roles: 14.5, rstep: 0.5, mitten: 18.5, messen: 18.75, mstep: 0.25, mhl: 20.0, jahre: 20.5, flip: 21.5, seal: 22.0, markt: 22.5, end: 24.0, out: DUR,
 };
 export const TXT = {
   intro: ['THE', 'NEXT', 'BIG', 'THING'], kommt: 'kommt 2027.',
   topics: ['Heizungstechnik', 'Wärmepumpen', 'Fernwärme', 'Kommunale Wärmeplanung', 'Lüftungstechnik', 'Klimatechnik', 'Gewerbliche Kältetechnik', 'Industrielle Kältetechnik', 'Natürliche Kältemittel',
-    'Precision Cooling für Rechenzentren', 'Gebäudeautomation', 'Trinkwasserhygiene', 'Pumpentechnik', 'Armaturen', 'Tiefbau', 'Brandschutz'],
+    'Precision Cooling für Rechenzentren', 'Gebäudeautomation', 'Sanitärtechnik', 'Rohrsysteme vor und hinter der Wand', 'Trinkwasserhygiene', 'Pumpentechnik', 'Armaturen', 'Tiefbau', 'Brandschutz'],
   ask: [['2027', 'wird', 'groß.'], ['Für', 'die', 'ganze', 'Branche.']],
   mitten: 'Wir sind mittendrin.', messenEyebrow: 'MESSEN 2027',
   seal: { n: '35', w: 'JAHRE', ring: 'VOSS & PARTNER · SEIT 1992 · ' },
