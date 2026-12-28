@@ -88,12 +88,6 @@ boom(T.seal, 0.7); taiko(T.seal, 1.0, 58); [72, 77, 81, 84].forEach((m, i) => gl
 boom(T.markt, 1.2); kickB(T.markt, 1.3); taiko(T.markt, 1.2, 50); crash(T.markt, 1); braam(T.markt, [29, 36, 41], 1.4, 0.9, 1); for (let k = 1; k <= 34; k++) { const tt = T.jahre + 0.1 + 0.6 * (1 - Math.cbrt(1 - k / 34)); if (k % 2 === 0 || k > 28) tock(tt, k > 30); } riser(T.flip - 0.5, 0.5); revSwell(T.flip, 0.4, 1);
 boom(T.flip, 1.4); kickB(T.flip, 1.4); taiko(T.flip, 1.3, 50); crash(T.flip, 1.2); choir(T.flip, [65, 69, 72, 77], 1.8, 1.1); [77, 81, 84, 89].forEach((m, i) => glock(T.flip + 0.1 + i * 0.07, m, 0.6));
 
-/* Raketen bei „Auf ein starkes 2027!“: Pfeifen beim Steigen, Knall und Knistern beim Zerplatzen */
-TL.ROCKETS.forEach(([tl, fx], ri) => { const pan = (fx - 0.5) * 1.4, dens = TL.ROCKETS.filter(([t2]) => Math.abs(t2 - tl) < 0.15).length, gd = 1 / Math.sqrt(dens); let ph = 0; voice(tl, TL.RISE, (t) => { const u = t / TL.RISE; ph += TAU * (900 + 1800 * u) / SR; return (Math.sin(ph) * 0.5 + noise() * 0.25) * Math.min(1, t * 20) * (1 - u * 0.3) * 0.35; }, [out(SFX, pan, 0.5 * gd)]);
-  const tb = tl + TL.RISE; boom(tb, 0.35 * gd); let p2 = 0; voice(tb, 0.25, (t) => { p2 += TAU * (70 + 60 * Math.exp(-t * 20)) / SR; return Math.sin(p2) * Math.exp(-t * 14) + noise() * Math.exp(-t * 30) * 0.8; }, [out(SFX, pan, 0.8 * gd), out(REV, 0, 0.3 * gd)]);
-  for (let k = 0; k < 22; k++) { const tc = tb + 0.25 + Math.pow(rnd(), 0.7) * 1.2, f = svf(); voice(tc, 0.02, (t) => { f.run(noise(), 6000, 0.8); return f.hp * (1 - t / 0.02); }, [out(SFX, pan + (rnd() - 0.5) * 0.6, 0.35 * gd * (1 - (tc - tb) / 1.6))]); } });
-/* Finale der Raketen: großer Einschlag */
-{ const tf = 26.0 + TL.RISE; boom(tf, 1.2); kickB(tf, 1.2); crash(tf, 1.1); taiko(tf, 1.2, 50); }
 /* Schluss: riesiger F-Dur-Akkord, Chor, Glocken */
 { const t0 = T.end; boom(t0, 1.4); kickB(t0, 1.3); taiko(t0, 1.3, 50); crash(t0, 1.2); braam(t0, [29, 36, 41, 45], DUR - t0, 1.1, 0.8); choir(t0, [65, 69, 72, 77], DUR - t0, 1.2);
   [65, 69, 72, 77].forEach((m) => brass(t0, m, 2.2, 0.7)); bass(t0, 29, DUR - t0, 1); for (let i = 0; i < 12; i++) glock(t0 + 0.6 + i * 0.22, [84, 89, 93, 96, 93, 89, 84, 81, 84, 89, 93, 96][i], 0.3); }

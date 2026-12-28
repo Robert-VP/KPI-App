@@ -16,7 +16,7 @@
 <canvas id="c"></canvas>
 <script type="module">
 import { clamp, lerp, spring, springType, hash } from '../../lib/motion.js';
-import { T, TXT, DUR, POS, WALL, ROCKETS, RISE, MESSEN } from './timeline.mjs';
+import { T, TXT, DUR, POS, WALL, MESSEN } from './timeline.mjs';
 
 /* ============================================================
    „The Next Big Thing“: Neujahrs-Trailer in der VP-CI (9:16 und 4:5). Harte Schnitte im Takt (120 BPM), Farbwechsel zwischen
@@ -128,8 +128,7 @@ function scene() {
   if (t < T.drop) return { k: 'ask', i: 0, t0: T.ask };
   if (t < T.mitten) { const i = Math.min(7, Math.floor((t - T.roles) / T.rstep)); return { k: 'role', i, t0: T.roles + i * T.rstep }; }
   if (t < T.markt) return { k: 'mitten', i: 0, t0: T.mitten };
-  if (t < T.staerk) return { k: 'markt', i: 0, t0: T.markt };
-  if (t < T.end) return { k: 'staerk', i: 0, t0: T.staerk };
+  if (t < T.end) return { k: 'markt', i: 0, t0: T.markt };
   return { k: 'end', i: 0, t0: T.end };
 }
 let SHK = 0;
@@ -244,47 +243,6 @@ function jahreBlock(top) { const J = TXT.jahre, u = t - T.jahre, fu = t - T.flip
   ctx.letterSpacing = '0px'; const f = fit(J.line, CW, (TALL ? 76 : 60) * U, 1), ls = st(T.jahre + 0.2, 300); if (ls > 0) { ctx.save(); ctx.globalAlpha = ls; ctx.font = `800 ${f.px}px ${FF}`; ctx.fillStyle = '#FFFFFF'; ctx.fillText(J.line, M, yb + f.px * 1.5 + (1 - ls) * 20 * U); ctx.restore(); }
   ctx.restore(); if (u < 0.6 && u > 0.05) SHK = Math.max(SHK, 2);
   const ss = stamp(T.seal); if (ss > 0) { seal(SEAL.x, TALL ? SEAL.y : yb - px * 0.38, SEAL.r, ss); const q = t - T.seal; if (q < 0.5) SHK = Math.max(SHK, Math.exp(-q * 10) * 14); } }
-// Stadtsilhouette wie im Silvester-Video (zwei Häuserreihen, generischer Fernsehturm, warme Fenster), einmal vorgezeichnet
-const GY = H - (TALL ? 120 : 40) * U, CITY = document.createElement('canvas'); CITY.width = W; CITY.height = H;
-{ const g = CITY.getContext('2d'), hs = TALL ? 1 : 0.72;
-  const layer = (seed, base, hmin, hvar, col, top, win, wa) => { let x = -30 * U, k = 0; while (x < W + 30 * U) { const w = (46 + 90 * hash(seed + k * 3.1)) * U, h = (hmin + hvar * Math.pow(hash(seed + k * 5.3), 1.6)) * U * hs, y = base - h;
-      const bg = g.createLinearGradient(0, y, 0, base); bg.addColorStop(0, top); bg.addColorStop(0.08, col); bg.addColorStop(1, col); g.fillStyle = bg; g.fillRect(x, y, w, h + 2);
-      if (hash(seed + k * 7.7) < 0.12) { g.fillStyle = col; g.beginPath(); g.moveTo(x + w * 0.3, y); g.lineTo(x + w * 0.5, y - h * 0.5); g.lineTo(x + w * 0.7, y); g.fill(); }
-      if (hash(seed + k * 9.1) < 0.25) { g.fillStyle = col; g.fillRect(x + w * 0.6, y - 40 * U * hs, 3 * U, 40 * U * hs); g.fillStyle = '#C8323C'; g.beginPath(); g.arc(x + w * 0.6 + 1.5 * U, y - 40 * U * hs, 3 * U, 0, 7); g.fill(); }
-      for (let wy = y + 14 * U; wy < base - 10 * U; wy += 22 * U) for (let wx = x + 9 * U; wx < x + w - 14 * U; wx += 17 * U) { const hh = hash(seed + wx * 0.37 + wy * 0.71); if (hh > win) continue; g.fillStyle = hh < win * 0.15 ? `rgba(190,215,255,${wa})` : `rgba(255,214,140,${wa * (0.6 + hh)})`; g.fillRect(wx, wy, 7 * U, 10 * U); }
-      x += w + (hash(seed + k * 2.2) < 0.25 ? 10 * U : 0); k++; } };
-  layer(11, GY, 160, 330, '#0B1E34', '#123050', 0.18, 0.35);
-  { const tx = W * 0.7, b = GY, h = (TALL ? 620 : 430) * U; g.fillStyle = '#0B1E34'; g.beginPath(); g.moveTo(tx - 16 * U, b); g.lineTo(tx - 6 * U, b - h * 0.72); g.lineTo(tx + 6 * U, b - h * 0.72); g.lineTo(tx + 16 * U, b); g.fill(); g.beginPath(); g.arc(tx, b - h * 0.75, 30 * U, 0, 7); g.fill(); g.fillRect(tx - 3 * U, b - h, 6 * U, h * 0.3); g.fillStyle = '#C8323C'; g.beginPath(); g.arc(tx, b - h, 4 * U, 0, 7); g.fill(); g.fillStyle = 'rgba(255,214,140,0.5)'; for (let k = 0; k < 8; k++) g.fillRect(tx - 24 * U + k * 6.5 * U, b - h * 0.75 - 2 * U, 3 * U, 4 * U); }
-  layer(57, GY, 70, 230, '#050D18', '#0E2238', 0.3, 0.75); g.fillStyle = '#04080F'; g.fillRect(0, GY, W, H - GY); }
-// Raketen in CI-Farben: Pfingstrose (Streifen und Dreiecke), Goldregen (lange, fallende Spuren), Ring (geneigter Kreis)
-const FWC = [[CI.gold, '#FFF3C4'], ['#FFFFFF', CI.gold], [CI.hell, '#FFFFFF'], ['#C8406A', CI.gold], ['#58B05C', '#FFFFFF']], LIFE = [1.9, 2.6, 1.6];
-const RK = ROCKETS.map(([tl, fx, fy, ci, ty], ri) => ({ tl, ci, ty, x0: W * fx, ax: W * fx + (hash(ri * 3) - 0.5) * 60 * U, ay: H * (TALL ? fy : fy * 0.9 + 0.02), R: (TALL ? 400 : 260) * U * (0.8 + 0.35 * hash(ri * 7)) * (ty === 2 ? 0.8 : 1) }));
-function skyGlow() { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const k of RK) { const bt = t - k.tl - RISE; if (bt < 0 || bt > 1.2) continue; const a = Math.exp(-bt * 3) * clamp(bt / 0.03) * 0.3, [r, g2, b2] = [parseInt(FWC[k.ci][0].slice(1, 3), 16), parseInt(FWC[k.ci][0].slice(3, 5), 16), parseInt(FWC[k.ci][0].slice(5, 7), 16)];
-    const gr = ctx.createRadialGradient(k.ax, k.ay, 0, k.ax, k.ay, W); gr.addColorStop(0, `rgba(${r},${g2},${b2},${a})`); gr.addColorStop(0.45, `rgba(${r},${g2},${b2},${a * 0.25})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); } ctx.restore(); }
-function fireworks() { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-  RK.forEach((k, ri) => { const dt = t - k.tl; if (dt < 0) return; const sy = GY + 20 * U, pos = (d) => { const e = eOut(d / RISE); return [lerp(k.x0, k.ax, e) + Math.sin(d * 30 + ri) * 3 * U, lerp(sy, k.ay, e)]; };
-    if (dt < RISE + 0.05) { const [hx, hy] = pos(Math.min(dt, RISE)), [tx, ty] = pos(Math.max(0, dt - 0.16)); const g = ctx.createLinearGradient(tx, ty, hx, hy); g.addColorStop(0, 'rgba(232,195,60,0)'); g.addColorStop(1, 'rgba(255,236,170,0.95)');
-      ctx.strokeStyle = g; ctx.lineWidth = 6 * U; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke(); ctx.fillStyle = '#FFF6D8'; ctx.beginPath(); ctx.arc(hx, hy, 6 * U, 0, Math.PI * 2); ctx.fill(); }
-    const bt = dt - RISE, life = LIFE[k.ty]; if (bt < 0 || bt > life) return; const [c1, c2] = FWC[k.ci], cx = k.ax, cy = k.ay, R = k.R;
-    if (bt < 0.2) { const fl = 1 - bt / 0.2, rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.8); rg.addColorStop(0, `rgba(255,244,214,${0.55 * fl})`); rg.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = rg; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
-    const n = k.ty === 1 ? 60 : k.ty === 2 ? 48 : 72, kd = k.ty === 1 ? 2.2 : 3.0, gv = (k.ty === 1 ? 300 : 110) * U, tilt = (hash(ri * 13) - 0.5) * 1.2, sq = 0.45 + 0.3 * hash(ri * 19);
-    for (let j = 0; j < n; j++) { const a = (j / n) * Math.PI * 2 + hash(ri * 31 + j) * (k.ty === 2 ? 0.02 : 0.12), v = k.ty === 2 ? 1 : 0.7 + 0.3 * hash(ri * 17 + j), d = (q) => R * v * (1 - Math.exp(-q * kd)), gy = (q) => 0.5 * gv * q * q;
-      const P = (q) => { let dx = Math.cos(a) * d(q), dy = Math.sin(a) * d(q); if (k.ty === 2) { dy *= sq; const c = Math.cos(tilt), s2 = Math.sin(tilt); [dx, dy] = [dx * c - dy * s2, dx * s2 + dy * c]; } return [cx + dx, cy + dy + gy(q)]; };
-      const fade = clamp((life - bt) / (k.ty === 1 ? 1.4 : 0.8)), col = j % 5 === 0 ? c2 : c1, glit = bt > 0.8 && k.ty !== 1 ? (hash(j * 13 + Math.floor(t * 24) + ri) > 0.45 ? 1 : 0.15) : 1;
-      if (k.ty === 1) { ctx.fillStyle = col; for (let m = 8; m >= 0; m--) { const q = bt - m * 0.07; if (q < 0) continue; const [qx, qy] = P(q); ctx.globalAlpha = fade * (1 - m / 9) * 0.7; ctx.beginPath(); ctx.arc(qx, qy, (m ? 4 : 6) * U, 0, Math.PI * 2); ctx.fill(); } continue; }
-      const [px, py] = P(bt), [qx, qy] = P(Math.max(0, bt - 0.1)); ctx.globalAlpha = fade * glit; ctx.strokeStyle = col; ctx.lineWidth = 3.5 * U; ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(px, py); ctx.stroke();
-      ctx.fillStyle = col; tri(px, py, 14 * U * (1 - bt / 2.4), j % 2 === 0, bt * 6 + j); }
-    if (k.ty === 2) { ctx.fillStyle = c2; for (let j = 0; j < 14; j++) { const a = j / 14 * Math.PI * 2, d = R * 0.3 * (1 - Math.exp(-bt * 3)); ctx.globalAlpha = clamp(1 - bt / 1.2); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d + 40 * U * bt * bt, 4 * U, 0, Math.PI * 2); ctx.fill(); } }
-    ctx.globalAlpha = 1; });
-  ctx.restore(); }
-const STARS = Array.from({ length: 70 }, (_, i) => [hash(i * 1.7) * W, hash(i * 2.9) * H * 0.7, 1 + 2 * hash(i * 4.1)]);
-// „Danke für Ihr Vertrauen. Auf ein starkes 2027!“ – Feuerwerk über der Stadt, Finale mit sieben Raketen gleichzeitig
-function staerkScene(u) { const X = TXT.staerk; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#050B16'); g.addColorStop(0.65, CI.deep); g.addColorStop(1, '#14335A'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#FFFFFF'; STARS.forEach(([x, y, r], i) => { ctx.globalAlpha = 0.25 + 0.25 * Math.sin(t * 3 + i); ctx.fillRect(x, y, r * U, r * U); }); ctx.globalAlpha = 1;
-  skyGlow(); fireworks(); const yb = H * (TALL ? 0.56 : 0.6), sc = ctx.createLinearGradient(0, yb - H * 0.2, 0, yb + H * 0.12); sc.addColorStop(0, 'rgba(5,11,22,0)'); sc.addColorStop(0.5, 'rgba(5,11,22,0.5)'); sc.addColorStop(1, 'rgba(5,11,22,0)'); ctx.fillStyle = sc; ctx.fillRect(0, yb - H * 0.2, W, H * 0.32); ctx.drawImage(CITY, 0, 0);
-  const f = fit(X.l1, CW, (TALL ? 150 : 120) * U, 1), d = st(T.staerk + 0.1, 300); if (d > 0) { ctx.save(); ctx.globalAlpha = d; text(X.danke, M, yb - f.px * 1.25 - 10 * U + (1 - d) * 16 * U, 600, (TALL ? 46 : 38) * U, CI.hell); ctx.restore(); }
-  big([X.l1], M, yb, f.px, '#FFFFFF', T.staerk + 0.45, { k: 900, dot: false }); big([X.l2], M, yb + f.px * 1.35, f.px * 1.3, CI.gold, T.staerk + 0.65, { k: 900, dot: false });
-  if (u > 0.65 && u < 1.4) SHK = Math.max(SHK, Math.exp(-(u - 0.65) * 10) * 10); const fin = t - (26.0 + RISE); if (fin > 0 && fin < 0.8) SHK = Math.max(SHK, Math.exp(-fin * 6) * 18); }
 // 2027: Übergang von „kann kommen“ (groß, Mitte) zur Schlusskarte (kleiner, unten)
 const PK = fit('2027', CW, (TALL ? 420 : 330) * U, 1).px, PE = PK * (TALL ? 0.72 : 0.6), YK = H * (TALL ? 0.5 : 0.52), YE = H * (TALL ? 0.66 : 0.72);
 function year2027() { const px = PE, yb = YE; ctx.font = `800 ${px}px ${FF}`; ctx.letterSpacing = `${-0.03 * px}px`; let x = M;
@@ -304,7 +262,7 @@ function seek(time) {
   ctx.save();
   const draw = () => { switch (S.k) {
     case 'intro': intro(S.i, u); break; case 'kommt': kommt(u); break; case 'topic': topic(S.i, u); break; case 'flash': flash(S.i, u); break;
-    case 'ask': ask(u); break; case 'role': role(S.i, u); break; case 'mitten': mittenScene(u); break; case 'jahre': jahreScene(u); break; case 'markt': marktScene(u); break; case 'staerk': staerkScene(u); break;
+    case 'ask': ask(u); break; case 'role': role(S.i, u); break; case 'mitten': mittenScene(u); break; case 'jahre': jahreScene(u); break; case 'markt': marktScene(u); break;
     default: ctx.fillStyle = CI.bg; ctx.fillRect(0, 0, W, H); motif(); drawLogo(); endSeal(); endCard(); year2027(); rain(); } };
   draw(); ctx.restore();
   if (SHK > 0.3) { // Bild mit Versatz neu zeichnen (rein zeitabhängig)
