@@ -12,7 +12,7 @@ export const T = {
 export const TXT = {
   intro: ['THE', 'NEXT', 'BIG', 'THING'], kommt: 'kommt 2027.',
   topics: ['Heizungstechnik', 'Wärmepumpen', 'Fernwärme', 'Kommunale Wärmeplanung', 'Lüftungstechnik', 'Klimatechnik', 'Gewerbliche Kältetechnik', 'Industrielle Kältetechnik', 'Natürliche Kältemittel',
-    'Precision Cooling für Rechenzentren', 'Gebäudeautomation', 'Sanitärtechnik', 'Rohrsysteme vor und hinter der Wand', 'Trinkwasserhygiene', 'Pumpentechnik', 'Armaturen', 'Tiefbau', 'Brandschutz'],
+    'Precision Cooling für Rechenzentren', 'Gebäudeautomation', 'Sanitärtechnik', 'Rohrsysteme', 'Trinkwasserhygiene', 'Pumpentechnik', 'Armaturen', 'Tiefbau', 'Brandschutz'],
   ask: [['2027', 'wird', 'groß.'], ['Für', 'die', 'ganze', 'Branche.']],
   mitten: 'Wir sind mittendrin.', messenEyebrow: 'MESSEN 2027',
   seal: { n: '35', w: 'JAHRE', ring: 'VOSS & PARTNER · SEIT 1992 · ' },
