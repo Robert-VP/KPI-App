@@ -26,7 +26,7 @@ function brass(t0, m, len, g = 1, gl = 0) { const fq = mtof(m); [-6, 0, 6].forEa
   const env = Math.min(1, t / 0.03) * (t > len ? Math.max(0, 1 - (t - len) / 0.12) : 1); f.run(2 * p - 1, 700 + 2600 * Math.min(1, t * 12) * (0.75 + 0.25 * Math.exp(-t * 3)), 0.9); return f.lp * env * g; }, [out(MUS, (k - 1) * 0.25, 0.11), out(REV, 0, 0.06)]); }); }
 function glock(t0, m, g = 1) { const fq = mtof(m); voice(t0, 1.5, (t) => (Math.sin(TAU * fq * t) + 0.35 * Math.sin(TAU * fq * 2.76 * t) * Math.exp(-t * 6)) * Math.exp(-t * 2.6) * Math.min(1, t * 900) * g, [out(MUS, 0.15, 0.17), out(REV, 0, 0.12)]); }
 function crash(t0, g = 1) { const f = svf(); voice(t0, 2.4, (t) => { f.run(noise(), 5200, 0.6); return f.hp * Math.exp(-t * 1.8) * Math.min(1, t * 600); }, [out(DRY, 0.3, 0.17 * g), out(REV, -0.3, 0.1 * g)]); }
-function tock(t0, hi) { voice(t0, 0.06, (t) => (Math.sin(TAU * (hi ? 1900 : 1400) * t) * 0.7 + noise() * 0.3) * Math.exp(-t * 90), [out(DRY, hi ? 0.3 : -0.3, 0.55)]); }
+function tock(t0, hi) { voice(t0, 0.06, (t) => (Math.sin(TAU * (hi ? 1900 : 1400) * t) * 0.7 + noise() * 0.3) * Math.exp(-t * 90), [out(DRY, hi ? 0.3 : -0.3, 0.22)]); }
 function riser(t0, len) { const f = svf(); voice(t0, len, (t) => { const u = t / len; f.run(noise(), 400 + 7000 * u * u, 1.6); return f.bp * u * u * 0.9; }, [out(DRY, 0, 0.3), out(REV, 0, 0.12)]); }
 /* Epischer Trailer-Score: Taiko, Braams, Streicher-Ostinato, Chor, Shepard-Riser, Bläser-Hymne. D-Moll → F-Dur beim Drop. */
 const saw2 = (fq) => { let p = rnd(); return () => { p += fq / SR; p -= Math.floor(p); return 2 * p - 1; }; };
@@ -49,7 +49,7 @@ const D = { Dm: [50, 53, 57], Bb: [46, 50, 53], F: [53, 57, 60], C: [48, 52, 55]
 /* Mehr Druck: Kick mit 808-Sub und Klick, Sidechain-Pumpen auf Musik und Hall, verzerrter 808-Bass, Snare-Wirbel */
 const SCH = new Float32Array(N).fill(1);
 function duck(t0, depth = 0.6, rel = 0.16) { const i0 = Math.round(t0 * SR), n = Math.round(rel * 4 * SR); for (let i = 0; i < n && i0 + i < N; i++) { if (i0 + i < 0) continue; const v = 1 - depth * Math.exp(-(i / SR) / rel); if (v < SCH[i0 + i]) SCH[i0 + i] = v; } }
-function kickB(t0, g = 1) { kick(t0, g); let ph = 0; voice(t0, 0.55, (t) => { ph += TAU * (46 + 90 * Math.exp(-t * 22)) / SR; return Math.tanh(Math.sin(ph) * 1.4) * Math.exp(-t * 7) * 0.9; }, [out(DRY, 0, g * 0.55)]);
+function kickB(t0, g0 = 1) { const g = g0 * 0.5; kick(t0, g); let ph = 0; voice(t0, 0.55, (t) => { ph += TAU * (46 + 90 * Math.exp(-t * 22)) / SR; return Math.tanh(Math.sin(ph) * 1.4) * Math.exp(-t * 7) * 0.9; }, [out(DRY, 0, g * 0.55)]);
   const f = svf(); voice(t0, 0.012, (t) => { f.run(noise(), 5000, 0.7); return f.hp * (1 - t / 0.012); }, [out(DRY, 0, g * 0.5)]); duck(t0); }
 function sub808(t0, m, len, g = 1) { let ph = 0; const fq = mtof(m); voice(t0, len, (t) => { ph += TAU * fq * (1 + 0.5 * Math.exp(-t * 40)) / SR; const e = Math.min(1, t * 300) * (t > len - 0.04 ? (len - t) / 0.04 : 1) * (0.6 + 0.4 * Math.exp(-t * 3)); return Math.tanh(Math.sin(ph) * 1.3) * e * 0.7; }, [out(DRY, 0, g * 0.7)]); }
 function roll(t0, t1, g = 1) { let tt = t0; while (tt < t1 - 0.01) { const u = (tt - t0) / (t1 - t0); snare(tt, g * (0.35 + 0.65 * u)); tt += u < 0.5 ? step : step / 2; } }
@@ -72,7 +72,7 @@ const CHORUS = [[0, 65, 1.5], [1.5, 64, 0.5], [2, 65, 1], [3, 69, 1], [4, 67, 1.
 const STOP = (x) => x >= T.flip - 0.5 - 1e-6 && x < T.flip - 1e-6;
 
 /* Intro: vier Mitternachtsglocken auf THE / NEXT / BIG / THING, die letzte tief mit Pauke und Becken */
-T.intro.forEach((ti, i) => { bell(ti, [72, 69, 65, 53][i], i === 3 ? 1.4 : 1); taiko(ti, 0.7 + i * 0.1, 58); if (i === 3) { boom(ti, 0.7); crash(ti, 0.8); pad(ti, CH.F, 1.4, 0.8); } });
+T.intro.forEach((ti, i) => { bell(ti, [72, 69, 65, 53][i], i === 3 ? 0.8 : 0.55); taiko(ti, 0.3 + i * 0.05, 58); if (i === 3) { boom(ti, 0.3); crash(ti, 0.5); pad(ti, CH.F, 1.4, 0.8); } });
 /* „kommt 2027.“: Uhr tickt, Spieluhr deutet die Melodie an */
 for (let i = 0; i < 6; i++) tock(T.kommt + i * beat, i % 2 === 0); [[0, 77], [0.5, 81], [1, 84], [1.5, 81], [2, 77]].forEach(([b, m]) => glock(T.kommt + b * beat, m, 0.35)); riser(T.kommt + 0.4, T.topics - T.kommt - 0.4);
 /* Strophe über die 16 Themen: Party-Beat, Zupfklavier auf den Offbeats, Glocke und Pluck spielen die Melodie */
@@ -88,30 +88,25 @@ play(T.topics, VERSE.filter(([b]) => b >= 16), (t, m, l) => { glock(t, m + 12, 0
 [[T.flash, 'F', 4], [T.flash + 4 * beat, 'C', 1]].forEach(([t0, ch, nb]) => { pad(t0, CH[ch], nb * beat * 0.95, 0.7);
   for (let k = 0; k < nb * 2; k++) { const tt = t0 + k * beat / 2; bass(tt, RT[ch] + (k % 2 ? 12 : 0), beat / 2 * 0.8, 0.75); if (k % 2) CH[ch].slice(1).forEach((m, j) => pluck(tt, m + 12, beat * 0.35, 0.6, (j - 1) * 0.4)); }
   for (let k = 0; k < nb; k++) { const tb = t0 + k * beat; kickB(tb, 0.95); if (k % 2) clap(tb, 0.9); hat(tb + beat / 2, 0.5); for (let q = 0; q < 4; q++) shaker(tb + q * step, q % 2 ? 0.6 : 1); } });
-crash(T.flash, 0.5); roll(T.ask + 0.5, T.silence, 0.9); riser(T.ask, T.silence - T.ask);
+crash(T.flash, 0.5); roll(T.ask + 0.5, T.silence, 0.5); riser(T.ask, T.silence - T.ask);
 const NW = TL.TXT.ask.flat().length; for (let i = 0; i < NW; i++) tock(T.ask + i * T.wstep, true);
-cork(T.silence, 1.2); glock(T.silence, 72, 0.8); pluck(T.silence, 72, beat * 0.9, 1.6, 0.1);   // Auftakt „For …“ im selben Klang
-/* Drop: Kehrvers mit Bläsern, Chor, Glocken und vollem Beat */
+cork(T.silence, 0.35); glock(T.silence, 72, 0.8); pluck(T.silence, 72, beat * 0.9, 1.6, 0.1);   // Auftakt „For …“ im selben Klang
+/* Drop bis Schluss: Kehrvers im selben Klang und Beat wie die Strophe, nur etwas voller (Becken, Klatschen, mehr Zupfakkorde). Keine neuen Klangfarben. */
 const DC = [[T.drop, 'F'], [T.drop + BAR, 'C'], [T.drop + 2 * BAR, 'F'], [T.drop + 3 * BAR, 'Bb'], [T.seal, 'F'], [T.seal + 2 * beat, 'Bb'], [T.seal + 3 * beat, 'C']];
-boom(T.drop, 0.8); crash(T.drop, 1.1); choir(T.drop, [65, 69, 72, 77], 2, 0.9);
-const LEAD = (t, m, l) => { glock(t, m + 12, 0.7); pluck(t, m + 12, l * 0.9, 1.4, 0.1); brass(t, m, l * 0.95, 0.8); brass(t, m + 12, l * 0.95, 0.35); };   // derselbe Glocken-/Zupfklang wie in der Strophe, Bläser verstärken
+crash(T.drop, 0.8);
+const LEAD = (t, m, l) => { glock(t, m + 12, 0.8); pluck(t, m + 12, l * 0.9, 1.6, 0.1); pluck(t, m, l * 0.9, 0.9, -0.1); };
 play(T.drop, CHORUS, LEAD); play(T.drop, LAST, LEAD);
-DC.forEach(([t0, ch], k) => { const t1 = k + 1 < DC.length ? DC[k + 1][0] : T.end; choir(t0, CH[ch].map((m) => m + 12), t1 - t0, 0.7); pad(t0, CH[ch], (t1 - t0) * 0.95, 0.6);
-  for (let tt = t0; tt < t1 - 1e-6; tt += beat / 2) { if (STOP(tt)) continue; const off = Math.round((tt - T.drop) / (beat / 2)) % 2; bass(tt, RT[ch] + (off ? 12 : 0), beat / 2 * 0.8, 0.8); if (off) CH[ch].slice(1).forEach((m, j) => pluck(tt, m + 12, beat * 0.35, 0.5, (j - 1) * 0.4)); } });
-for (let tb = T.drop; tb < T.end - 1e-6; tb += beat) { if (STOP(tb)) continue; const k = Math.round((tb - T.drop) / beat); kickB(tb, 1); if (k % 2) { clap(tb, 1); snare(tb, 0.9); } hat(tb + beat / 2, 0.6, true); for (let s = 0; s < 4; s++) shaker(tb + s * step, s % 2 ? 0.6 : 1);
-  if (k % 4 === 3 && tb + beat <= T.flip - 0.5 + 1e-6) roll(tb, tb + beat, 0.5); if (k % 8 === 0 && k) crash(tb, 0.6); }
-for (let i = 0; i < 8; i++) glock(T.roles + i * T.rstep + 0.25, [84, 89, 88, 84][i % 4], 0.25);
-/* Mittendrin: Messen springen auf (Holz und Glocke), eltefa und ISH mit Glockenakkord */
-taiko(T.mitten, 0.9, 55); crash(T.mitten, 0.5); TL.MESSEN.forEach((m, k) => { const tk = T.messen + k * T.mstep; tock(tk, k % 2 === 0); taiko(tk, m[3] ? 0.8 : 0.45, m[3] ? 60 : 85); if (m[3]) bell(tk, 77, 0.5, 1.5); });
-taiko(T.mhl, 0.8, 58); bell(T.mhl, 81, 0.45, 1.5);
-/* Zähler 34 → 35: Ticks werden schneller, ein Schlag Stille, dann die goldene 35 */
-for (let k = 1; k <= 34; k++) { const tt = T.jahre + 0.05 + 0.55 * (1 - Math.cbrt(1 - k / 34)); if (k % 2 === 0 || k > 28) tock(tt, k > 30); } riser(T.flip - 0.5, 0.5); revSwell(T.flip, 0.4, 0.8);
-boom(T.flip, 0.9); kickB(T.flip, 1.1); crash(T.flip, 1.1); taiko(T.flip, 1, 55); [74, 77, 82, 86].forEach((m, i) => bell(T.flip + i * 0.04, m, 0.35, 1.5)); brass(T.flip, 70, 0.45, 0.8); brass(T.flip, 74, 0.45, 0.8);
-taiko(T.seal, 0.7, 62); taiko(T.markt, 0.7, 55);
-/* Schluss: „… auld lang syne“ löst auf F-Dur auf, dazu Mitternachtsglocken */
-{ const t0 = T.end; boom(t0, 0.9); kickB(t0, 1); taiko(t0, 1, 50); crash(t0, 1); choir(t0, [65, 69, 72, 77], DUR - t0, 1.1); pad(t0, CH.F, DUR - t0 - 0.2, 0.8);
-  [65, 69, 72].forEach((m) => { brass(t0, m, 2.2, 0.8); brass(t0, m + 12, 2.2, 0.35); }); bass(t0, 29, 2.4, 0.9); [53, 41].forEach((m, i) => bell(t0 + i * 0.75, m, 1.1, DUR - t0 - i * 0.75));
-  for (let i = 0; i < 10; i++) glock(t0 + 0.5 + i * 0.2, [84, 89, 93, 96, 93, 89, 84, 89, 93, 101][i], 0.25); }
+DC.forEach(([t0, ch], k) => { const t1 = k + 1 < DC.length ? DC[k + 1][0] : T.end; pad(t0, CH[ch], (t1 - t0) * 0.95, 0.7);
+  for (let tt = t0; tt < t1 - 1e-6; tt += beat / 2) { if (STOP(tt)) continue; const off = Math.round((tt - T.drop) / (beat / 2)) % 2; bass(tt, RT[ch] + (off ? 12 : 0), beat / 2 * 0.8, 0.8); if (off) CH[ch].slice(1).forEach((m, j) => pluck(tt, m + 12, beat * 0.35, 0.65, (j - 1) * 0.4)); } });
+for (let tb = T.drop; tb < T.end - 1e-6; tb += beat) { if (STOP(tb)) continue; const k = Math.round((tb - T.drop) / beat); kickB(tb, 1); if (k % 2) { clap(tb, 1); snare(tb, 0.6); } hat(tb + beat / 2, 0.55); for (let q = 0; q < 4; q++) shaker(tb + q * step, q % 2 ? 0.6 : 1);
+  if (k % 8 === 0 && k) crash(tb, 0.45); }
+/* Messen und Zähler: nur Holz-Ticks und Glockenspiel, dieselbe Klangfarbe wie die Melodie */
+TL.MESSEN.forEach((m, k) => { const tk = T.messen + k * T.mstep; tock(tk, k % 2 === 0); if (m[3]) [77, 81].forEach((n) => glock(tk, n, 0.4)); }); [77, 81, 84].forEach((n) => glock(T.mhl, n, 0.3));
+for (let k = 1; k <= 34; k++) { const tt = T.jahre + 0.05 + 0.55 * (1 - Math.cbrt(1 - k / 34)); if (k % 2 === 0 || k > 28) tock(tt, k > 30); } riser(T.flip - 0.5, 0.5);
+kickB(T.flip, 1); crash(T.flip, 0.8); [74, 77, 82, 86].forEach((m, i) => glock(T.flip + i * 0.04, m, 0.45)); CH.Bb.slice(1).forEach((m, j) => pluck(T.flip, m + 12, beat * 0.9, 0.8, (j - 1) * 0.4));
+/* Schluss: „… auld lang syne“ löst auf F-Dur auf, im selben Klang ausklingend */
+{ const t0 = T.end; kickB(t0, 1); crash(t0, 0.8); pad(t0, CH.F, DUR - t0 - 0.2, 0.9); bass(t0, 29, 2.4, 0.9); LEAD(t0, 65, 6);
+  CH.F.forEach((m, j) => pluck(t0, m + 12, 2.5, 0.8, (j - 1.5) * 0.3)); for (let i = 0; i < 10; i++) glock(t0 + 0.5 + i * 0.2, [84, 89, 93, 96, 93, 89, 84, 89, 93, 101][i], 0.25); }
 /* Hall, Master */
 function reverb(inL, inR, room, damp) { const sc = SR / 44100, combs = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617], aps = [556, 441, 341, 225];
   const mk = (sp) => ({ c: combs.map((d) => ({ b: new Float32Array(Math.round((d + sp) * sc)), i: 0, f: 0 })), a: aps.map((d) => ({ b: new Float32Array(Math.round((d + sp) * sc)), i: 0 })) });
@@ -121,12 +116,15 @@ const [rvL, rvR] = reverb(REV[0], REV[1], 0.84, 0.3), ML = new Float32Array(N), 
 for (let i = 0; i < N; i++) { const L = (MUS[0][i] + rvL[i]) * SCH[i] + DRY[0][i] * 1.25, R = (MUS[1][i] + rvR[i]) * SCH[i] + DRY[1][i] * 1.25; hpL = 0.9974 * (hpL + L - xl); xl = L; hpR = 0.9974 * (hpR + R - xr); xr = R; ML[i] = hpL; MR[i] = hpR; pk = Math.max(pk, Math.abs(hpL), Math.abs(hpR)); }
 let pk2 = 0; for (let i = 0; i < N; i++) { ML[i] = ML[i] / pk + SFX[0][i] * 0.8; MR[i] = MR[i] / pk + SFX[1][i] * 0.8; pk2 = Math.max(pk2, Math.abs(ML[i]), Math.abs(MR[i])); }
 // sauberer Spitzenbegrenzer mit 5 ms Vorausschau (keine Sättigung): Bedarf je Sample, Minimum über das Vorausschaufenster, geglättet, langsame Freigabe
-const DRIVE = 1.5 / pk2, CEIL = 0.6, LA = Math.round(0.005 * SR), need = new Float32Array(N), gm = new Float32Array(N);
+// Pegel nach dem Effektivwert des Kehrverses (Ziel ca. −14 LUFS), der Begrenzer fängt nur die Spitzen ab
+let ss = 0, nn = 0; for (let i = Math.round(T.drop * SR); i < Math.round(T.end * SR); i++) { ss += ML[i] * ML[i] + MR[i] * MR[i]; nn += 2; }
+const DRIVE = 0.17 / Math.sqrt(ss / nn), CEIL = 0.6, LA = Math.round(0.005 * SR), need = new Float32Array(N), gm = new Float32Array(N);
 for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(ML[i]), Math.abs(MR[i])) * DRIVE; need[i] = a > CEIL ? CEIL / a : 1; }
 { const dq = []; for (let i = N - 1; i >= 0; i--) { while (dq.length && need[dq[dq.length - 1]] >= need[i]) dq.pop(); dq.push(i); while (dq[0] > i + LA) dq.shift(); gm[i] = need[dq[0]]; } }
-let env = 1, acc = 0; const rel = 1 - Math.exp(-1 / (0.15 * SR)), box = new Float32Array(N); for (let i = 0; i < N; i++) { acc += gm[i] - (i >= LA ? gm[i - LA] : 1); box[i] = 1 + acc / LA; }
+let env = 1, acc = 0; const rel = 1 - Math.exp(-1 / (0.05 * SR)), box = new Float32Array(N); for (let i = 0; i < N; i++) { acc += gm[i] - (i >= LA ? gm[i - LA] : 1); box[i] = 1 + acc / LA; }
 const fade = Math.round(1.0 * SR), buf = Buffer.alloc(44 + N * 4);
 buf.write('RIFF', 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write('WAVE', 8); buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22); buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(N * 4, 40);
 for (let i = 0; i < N; i++) { const gt = box[i]; env = gt < env ? gt : env + (gt - env) * rel; const k = DRIVE * env * (i > N - fade ? (N - i) / fade : 1), cl = (x) => Math.max(-1, Math.min(1, x));
   buf.writeInt16LE(Math.round(cl(ML[i] * k) * 32767), 44 + i * 4); buf.writeInt16LE(Math.round(cl(MR[i] * k) * 32767), 46 + i * 4); }
+{ let mg = 1, sg = 0; for (let i = 0; i < N; i++) { mg = Math.min(mg, box[i]); sg += box[i]; } { const row = []; for (let s0 = 0; s0 < DUR; s0 += 0.5) { let m2 = 1; for (let i = Math.round(s0 * SR); i < Math.min(N, Math.round((s0 + 0.5) * SR)); i++) m2 = Math.min(m2, box[i]); row.push((-20 * Math.log10(m2)).toFixed(0)); } console.log(row.join(" ")); } console.log(`Begrenzer: max. ${(-20 * Math.log10(mg)).toFixed(1)} dB, Mittel ${(-20 * Math.log10(sg / N)).toFixed(2)} dB`); }
 writeFileSync(OUT, buf); console.log(`wrote ${OUT} (The Next Big Thing: Silvester-Hymne über „Auld Lang Syne“, ${DUR}s @ ${BPM} BPM)`);
