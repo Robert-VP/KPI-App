@@ -82,7 +82,8 @@ for (let b = 0; b < 7; b++) { const t0 = T.drop + b * BAR, ch = DP[b], bEnd = Ma
   for (const [qq, m, l] of HYM[b % 4]) { const tt = t0 + qq * beat; if (tt >= T.drop + 0.4 && tt < T.end - 0.1) { brass(tt, m, l * beat * 0.95, 0.9); brass(tt, m - 12, l * beat * 0.95, 0.6); } }
   if (b > 0) crash(t0, 0.7); }
 for (let i = 0; i < 8; i++) { const ti = T.roles + i * T.rstep + 0.25; taiko(ti, 0.5, 90); glock(ti, [84, 88, 91, 89][i % 4], 0.5); }
-boom(T.mitten, 0.9); taiko(T.mitten, 1.1, 55); TL.MESSEN.forEach((_, k) => { const tk = T.messen + k * T.mstep; taiko(tk, 0.55, 85); glock(tk, [84, 86, 88, 89, 91, 93][k], 0.4); tock(tk, k % 2 === 0); });
+boom(T.mitten, 0.9); taiko(T.mitten, 1.1, 55); TL.MESSEN.forEach((m, k) => { const tk = T.messen + k * T.mstep; taiko(tk, m[3] ? 0.9 : 0.55, m[3] ? 60 : 85); glock(tk, [84, 86, 88, 89, 91, 93][k], m[3] ? 0.6 : 0.4); tock(tk, k % 2 === 0); if (m[3]) boom(tk, 0.4); });
+boom(T.mhl, 0.6); taiko(T.mhl, 1.0, 55); [77, 81, 84].forEach((m, i) => glock(T.mhl + i * 0.04, m, 0.4));
 boom(T.seal, 0.7); taiko(T.seal, 1.0, 58); [72, 77, 81, 84].forEach((m, i) => glock(T.seal + 0.04 + i * 0.05, m, 0.45)); glock(T.end + 0.3, 89, 0.4); taiko(T.end + 0.3, 0.6, 70);
 boom(T.markt, 1.2); kickB(T.markt, 1.3); taiko(T.markt, 1.2, 50); crash(T.markt, 1); braam(T.markt, [29, 36, 41], 1.4, 0.9, 1); for (let k = 1; k <= 34; k++) { const tt = T.jahre + 0.1 + 0.6 * (1 - Math.cbrt(1 - k / 34)); if (k % 2 === 0 || k > 28) tock(tt, k > 30); } riser(T.flip - 0.5, 0.5); revSwell(T.flip, 0.4, 1);
 boom(T.flip, 1.4); kickB(T.flip, 1.4); taiko(T.flip, 1.3, 50); crash(T.flip, 1.2); choir(T.flip, [65, 69, 72, 77], 1.8, 1.1); [77, 81, 84, 89].forEach((m, i) => glock(T.flip + 0.1 + i * 0.07, m, 0.6));

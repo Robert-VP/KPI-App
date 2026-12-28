@@ -226,13 +226,15 @@ function mittenScene(u) { ctx.fillStyle = CI.deep; ctx.fillRect(0, 0, W, H); bgT
   ctx.save(); punch(u, 0.12, 0, 0.25); big(MF.lines, M, MHY, MF.px, '#FFFFFF', T.mitten, { k: 900 }); ctx.restore(); if (u < 0.6) SHK = Math.max(SHK, Math.exp(-u * 12) * 10);
   if (t < T.jahre) messenGrid(MTOP); else jahreBlock(MTOP); }
 function messenGrid(top) { eyebrow(TXT.messenEyebrow, M, top, T.mitten + 0.15, CI.hell); const G = (TALL ? 26 : 18) * U, cw = (CW - G) / 2, y0 = top + (TALL ? 50 : 34) * U, ch = (H * (TALL ? 0.9 : 0.94) - y0 - 2 * G) / 3, pad = (TALL ? 30 : 24) * U;
-  MESSEN.forEach(([d, n, o2], k) => { const t0 = T.messen + k * T.mstep, q = spring(t - t0, 420, 20); if (t < t0) return; const x = M + (k % 2) * (cw + G), y = y0 + Math.floor(k / 2) * (ch + G), fresh = clamp(1 - (t - t0) / 0.3);
-    ctx.save(); ctx.translate(x + cw / 2, y + ch / 2); ctx.scale(0.7 + 0.3 * q, 0.7 + 0.3 * q); ctx.translate(-x - cw / 2, -y - ch / 2); ctx.globalAlpha = clamp(q * 2);
-    ctx.fillStyle = fresh > 0 ? `rgba(232,195,60,${0.08 + 0.12 * fresh})` : 'rgba(255,255,255,0.08)'; rr(x, y, cw, ch, 18 * U); ctx.fill(); ctx.strokeStyle = fresh > 0 ? CI.gold : 'rgba(255,255,255,0.2)'; ctx.lineWidth = (1.5 + 1.5 * fresh) * U; ctx.stroke();
-    text(d + '2027', x + pad, y + pad + 26 * U, 800, (TALL ? 30 : 24) * U, CI.gold, 'left', 1.5 * U);
-    const f = fit(n, cw - 2 * pad, (TALL ? 60 : 46) * U, 2), ny = y + ch * 0.56 - (f.lines.length - 1) * f.px * 0.5; f.lines.forEach((l, j) => text(l, x + pad, ny + j * f.px * 1.05, 800, f.px, '#FFFFFF', 'left', -0.02 * f.px));
-    text(o2, x + pad, y + ch - pad, 600, (TALL ? 30 : 24) * U, CI.hell); ctx.restore(); });
-  const k = Math.floor((t - T.messen) / T.mstep); if (k >= 0 && k < MESSEN.length) SHK = Math.max(SHK, Math.exp(-((t - T.messen) % T.mstep) * 20) * 6); }
+  MESSEN.forEach(([d, n, o2, hl], k) => { const t0 = T.messen + k * T.mstep, q = spring(t - t0, 420, 20); if (t < t0) return; const x = M + (k % 2) * (cw + G), y = y0 + Math.floor(k / 2) * (ch + G), fresh = hl ? 0 : clamp(1 - (t - t0) / 0.3);
+    const pulse = hl ? 1 + 0.06 * Math.max(0, 1 - Math.abs(t - T.mhl) / 0.12) : 1; if (hl) ring(x + cw / 2, y + ch / 2, cw * 0.3, t - T.mhl, 0);
+    ctx.save(); ctx.translate(x + cw / 2, y + ch / 2); ctx.scale((0.7 + 0.3 * q) * pulse, (0.7 + 0.3 * q) * pulse); ctx.translate(-x - cw / 2, -y - ch / 2); ctx.globalAlpha = clamp(q * 2);
+    ctx.fillStyle = hl ? CI.gold : fresh > 0 ? `rgba(232,195,60,${0.08 + 0.12 * fresh})` : 'rgba(255,255,255,0.08)'; rr(x, y, cw, ch, 18 * U); ctx.fill(); ctx.strokeStyle = hl ? CI.gold : fresh > 0 ? CI.gold : 'rgba(255,255,255,0.2)'; ctx.lineWidth = (1.5 + 1.5 * fresh) * U; ctx.stroke();
+    const cD = hl ? CI.navy : CI.gold, cN = hl ? CI.navy : '#FFFFFF', cO = hl ? CI.navy : CI.hell; text(d + '2027', x + pad, y + pad + 26 * U, 800, (TALL ? 30 : 24) * U, cD, 'left', 1.5 * U);
+    if (hl) { const bs = (TALL ? 22 : 18) * U; ctx.fillStyle = CI.navy; ctx.beginPath(); const sx = x + cw - pad - bs, sy = y + pad + 16 * U; for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, rr3 = j % 2 ? bs * 0.45 : bs; ctx.lineTo(sx + Math.cos(a) * rr3, sy + Math.sin(a) * rr3); } ctx.closePath(); ctx.fill(); }
+    const f = fit(n, cw - 2 * pad, (TALL ? 60 : 46) * U, 2), ny = y + ch * 0.56 - (f.lines.length - 1) * f.px * 0.5; f.lines.forEach((l, j) => text(l, x + pad, ny + j * f.px * 1.05, 800, f.px, cN, 'left', -0.02 * f.px));
+    text(o2, x + pad, y + ch - pad, 600, (TALL ? 30 : 24) * U, cO); ctx.restore(); });
+  const k = Math.floor((t - T.messen) / T.mstep); if (k >= 0 && k < MESSEN.length) SHK = Math.max(SHK, Math.exp(-((t - T.messen) % T.mstep) * 20) * (MESSEN[k][3] ? 12 : 6)); if (t > T.mhl && t < T.mhl + 0.4) SHK = Math.max(SHK, Math.exp(-(t - T.mhl) * 12) * 10); }
 function jahreBlock(top) { const J = TXT.jahre, u = t - T.jahre, fu = t - T.flip, px = (TALL ? 560 : 400) * U, yb = top + px * 0.75 + (TALL ? 60 : 40) * U, cnt = Math.floor(34 * eOut((u - 0.05) / 0.55)), hold = fu < 0 && u > 0.6;
   eyebrow(J.eyebrow, M, top, T.jahre, CI.hell); ctx.save(); if (fu >= 0) punch(fu, 0.1, 0, 0.25);
   ctx.font = `800 ${px}px ${FF}`; ctx.letterSpacing = `${-0.04 * px}px`; const w3 = ctx.measureText('3').width, ones = M + w3 - 0.04 * px;

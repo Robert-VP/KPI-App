@@ -6,7 +6,7 @@
 export const BPM = 120, DUR = 30.5;
 export const T = {
   intro: [0, 0.5, 1.0, 1.5], kommt: 2.0, topics: 3.5, step: 0.5, flash: 11.5, fstep: 0.125, ask: 12.5, wstep: 0.2, silence: 14.0,
-  drop: 14.5, roles: 14.5, rstep: 0.5, mitten: 18.5, messen: 18.75, mstep: 0.25, jahre: 20.5, flip: 21.5, seal: 22.0, markt: 22.5, staerk: 24.0, end: 27.0, out: DUR,
+  drop: 14.5, roles: 14.5, rstep: 0.5, mitten: 18.5, messen: 18.75, mstep: 0.25, mhl: 20.0, jahre: 20.5, flip: 21.5, seal: 22.0, markt: 22.5, staerk: 24.0, end: 27.0, out: DUR,
 };
 export const TXT = {
   intro: ['THE', 'NEXT', 'BIG', 'THING'], kommt: 'kommt 2027.',
@@ -39,9 +39,9 @@ export const POS = [
   ['VERTRIEB', 'Technischer Berater (m/w/d)', 'Wasseraufbereitung'], ['FACH', 'Konstrukteur (m/w/d)', 'Anlagenbau'],
 ];
 export const WALL = { eyebrow: 'POSITIONEN, DIE WIR BESETZEN', head: 'Und überall braucht es die passenden Köpfe.', note: 'Beispielhafte Positionen – unsere Mandate bleiben vertraulich.' };
-// Messen 2027 laut voss-partner.de/#messen: [Datum, Messe, Ort]
+// Messen 2027 laut voss-partner.de/#messen: [Datum, Messe, Ort, Highlight]; eltefa und ISH stechen als goldene Kacheln heraus
 export const MESSEN = [['11.–15.01.', 'BAU', 'München'], ['04.–05.02.', 'Oldenburger Rohrleitungsforum', 'Oldenburg'], ['16.–18.02.', 'Elektrotechnik', 'Dortmund'],
-  ['02.–04.03.', 'eltefa', 'Stuttgart'], ['15.–19.03.', 'ISH', 'Frankfurt'], ['14.–15.04.', 'Tausendwasser', 'Berlin']];
+  ['02.–04.03.', 'eltefa', 'Stuttgart', 1], ['15.–19.03.', 'ISH', 'Frankfurt', 1], ['14.–15.04.', 'Tausendwasser', 'Berlin']];
 // Raketen bei „Auf ein starkes 2027!“: [Start (s), x (0…1), Gipfel y (0…1), Farbe, Art 0 Pfingstrose / 1 Goldregen / 2 Ring]; Steigzeit 0,55 s
 export const RISE = 0.55;
 export const ROCKETS = [[23.75, 0.22, 0.2, 0, 0], [24.0, 0.74, 0.15, 2, 0], [24.2, 0.5, 0.26, 1, 2], [24.45, 0.12, 0.3, 3, 0], [24.6, 0.88, 0.25, 0, 1],
