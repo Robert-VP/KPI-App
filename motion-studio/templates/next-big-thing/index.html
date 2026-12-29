@@ -129,7 +129,8 @@ function drawIcon(i, x, y, R, col, p, rot = 0, lw = 9 * U, al = 1) { if (p <= 0)
 const PAL = [{ bg: CI.navy, fg: '#FFFFFF', ic: CI.gold, sub: CI.hell }, { bg: CI.bg, fg: CI.ink, ic: CI.navy, sub: CI.steel }, { bg: CI.steel, fg: '#FFFFFF', ic: '#FFFFFF', sub: '#DCE8F5' }, { bg: CI.deep, fg: '#FFFFFF', ic: CI.gold, sub: CI.hell }];
 const SEQ = [0, 1, 2, 1, 3, 1, 0, 1, 2, 1, 3, 1, 0, 1, 2, 1, 3, 1];
 function scene() {
-  if (t < T.kommt) { const i = Math.min(3, Math.floor(t / 0.5)); return { k: 'intro', i, t0: T.intro[i] }; }
+  if (t < T.intro[0]) return { k: 'open', i: 0, t0: T.open };
+  if (t < T.kommt) { const i = Math.min(3, Math.floor((t - T.intro[0]) / 0.5)); return { k: 'intro', i, t0: T.intro[i] }; }
   if (t < T.topics) return { k: 'kommt', i: 0, t0: T.kommt };
   if (t < T.ask) { const i = Math.min(NT - 1, Math.floor((t - T.topics) / T.step)); return { k: 'topic', i, t0: T.topics + i * T.step }; }
   if (t < T.drop) return { k: 'ask', i: 0, t0: T.ask };
@@ -146,6 +147,15 @@ function intro(i, u) { const P = [PAL[3], PAL[1], PAL[0], PAL[1]][i], col = [P.f
   ctx.save(); punch(u, 0.3, 0, 0.25); const sc = 1 + u * 0.06; ctx.translate(W / 2, H / 2); ctx.scale(sc, sc); ctx.translate(-W / 2, -H / 2);
   const s = TXT.intro[i], { px } = fit(s, W * 0.92, (TALL ? 560 : 520) * U, 1); big([s], W / 2, H / 2 + px * 0.36, px, col, T.intro[i] - 0.02, { align: 'center', dot: i === 3, k: 1400 });
   ctx.fillStyle = CI.gold; const bw = meas(s, 800, px) * eOut(u / 0.2); if (i !== 2) { rr(W / 2 - bw / 2, H / 2 + px * 0.36 + px * 0.12, bw, 12 * U, 6 * U); ctx.fill(); } ctx.restore(); SHK = Math.max(SHK, Math.exp(-u * 14) * 14); }
+// Einstieg: „2026“ schlägt ein, Uhr tickt, auf dem Glockenschlag rollt die 6 auf eine goldene 7 (Spiegel zum Zähler 34 → 35)
+function openScene(u) { ctx.fillStyle = CI.deep; ctx.fillRect(0, 0, W, H); bgTri(90, '#FFFFFF', 0.05, u * 0.4); const fu = t - T.roll;
+  const px = fit('2026', CW, (TALL ? 460 : 400) * U, 1).px, yb = H * 0.5 + px * 0.36; ctx.save(); if (fu >= 0) punch(fu, 0.12, 0, 0.25); else { const s0 = 1 + 0.25 * (1 - springType(u, 900)); ctx.translate(W / 2, H / 2); ctx.scale(s0, s0); ctx.translate(-W / 2, -H / 2); }
+  ctx.font = `800 ${px}px ${FF}`; ctx.letterSpacing = `${-0.04 * px}px`; const w3 = ctx.measureText('202').width, ones = M + w3 - 0.04 * px, w1 = ctx.measureText('6').width;
+  ctx.fillStyle = '#FFFFFF'; ctx.fillText('202', M, yb); const tick = fu < 0 && u > 0.1 ? 1 + 0.012 * Math.sin(u * 40) : 1;
+  if (fu < 0) { ctx.save(); ctx.translate(ones, yb); ctx.scale(tick, tick); ctx.fillText('6', 0, 0); ctx.restore(); }
+  else { ring(ones + w1 / 2, yb - px * 0.36, px * 0.45, fu, 0); const r = eOut(fu / 0.14); ctx.save(); ctx.beginPath(); ctx.rect(ones - 10 * U, yb - px * 0.745, w1 * 1.4, px * 0.8); ctx.clip();
+    ctx.globalAlpha = 1 - r; ctx.fillText('6', ones, yb - r * px * 0.9); ctx.globalAlpha = 1; ctx.fillStyle = CI.gold; ctx.fillText('7', ones, yb + (1 - r) * px * 0.9); ctx.restore(); SHK = Math.max(SHK, Math.exp(-fu * 9) * 24); }
+  ctx.letterSpacing = '0px'; ctx.restore(); if (u < 0.3) SHK = Math.max(SHK, Math.exp(-u * 14) * 12); }
 function kommt(u) { ctx.fillStyle = CI.navy; ctx.fillRect(0, 0, W, H); bgTri(30, '#FFFFFF', 0.05, u); ctx.save(); punch(u, 0.08, 0, 0.3);
   const y = H * (TALL ? 0.44 : 0.4), a = fit('THE NEXT', CW, (TALL ? 190 : 160) * U, 1); eyebrow(TXT.eyebrow, M, y - a.px * 1.25, T.kommt, '#FFFFFF');
   big(['THE NEXT', 'BIG THING'], M, y, a.px, '#FFFFFF', T.kommt, { dot: false, lh: 0.98 });
@@ -249,9 +259,9 @@ function jahreBlock(top) { const J = TXT.jahre, u = t - T.jahre, fu = t - T.flip
   const ss = stamp(T.seal); if (ss > 0) { seal(SEAL.x, TALL ? SEAL.y : yb - px * 0.38, SEAL.r, ss); const q = t - T.seal; if (q < 0.5) SHK = Math.max(SHK, Math.exp(-q * 10) * 14); } }
 // 2027: Übergang von „kann kommen“ (groß, Mitte) zur Schlusskarte (kleiner, unten)
 const PK = fit('2027', CW, (TALL ? 420 : 330) * U, 1).px, PE = PK * (TALL ? 0.72 : 0.6), YK = H * (TALL ? 0.5 : 0.52), YE = H * (TALL ? 0.66 : 0.72);
-function year2027() { const px = PE, yb = YE; ctx.font = `800 ${px}px ${FF}`; ctx.letterSpacing = `${-0.03 * px}px`; let x = M;
-  [...'2027'].forEach((ch, i) => { const w = ctx.measureText(ch).width, s = springType(t - T.end - 0.45 - i * 0.08, 500); if (s > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, yb - px, W, px * 1.2); ctx.clip(); ctx.fillStyle = i === 3 ? CI.gold : CI.navy; ctx.fillText(ch, x, yb + (1 - s) * px); ctx.restore(); } x += w - 0.03 * px; });
-  ctx.letterSpacing = '0px'; }
+// Aufruf auf der Schlusskarte: „Ihr Next Big Thing?“ / „Sprechen Sie uns an.“
+function ctaEnd() { const [l1, l2] = TXT.cta, px = Math.min(fit(l1, CW, (TALL ? 120 : 96) * U, 1).px, fit(l2, CW, (TALL ? 120 : 96) * U, 1).px), y = YE - px * 0.6;
+  big([l1], M, y, px, CI.ink, T.end + 0.8, { k: 700 }); big([l2], M, y + px * 1.12, px, CI.ink, T.end + 1.0, { k: 700, grad: [CI.navy, CI.steel] }); }
 const TOP = (TALL ? 330 : 280) * U, HPX = (TALL ? 120 : 96) * U;
 function endCard() { const u = t - T.end; eyebrow(TXT.eyebrow, M, TOP, T.end + 0.1); big([TXT.endH], M, TOP + 40 * U + HPX, HPX, CI.ink, T.end + 0.15, { k: 600 });
   const s = st(T.end + 0.5, 200); if (s > 0) { ctx.save(); ctx.globalAlpha = s; wrap(TXT.endS, CW, 600, 38 * U).forEach((l, j) => text(l, M, TOP + 40 * U + HPX + 80 * U + j * 50 * U + (1 - s) * 16 * U, 600, 38 * U, CI.steel)); ctx.restore(); } }
@@ -265,9 +275,9 @@ function seek(time) {
   // Erschütterung wird vorab bestimmt, damit sie auf das ganze Bild wirkt
   ctx.save();
   const draw = () => { switch (S.k) {
-    case 'intro': intro(S.i, u); break; case 'kommt': kommt(u); break; case 'topic': topic(S.i, u); break;
+    case 'open': openScene(u); break; case 'intro': intro(S.i, u); break; case 'kommt': kommt(u); break; case 'topic': topic(S.i, u); break;
     case 'ask': ask(u); break; case 'role': role(S.i, u); break; case 'mitten': mittenScene(u); break; case 'jahre': jahreScene(u); break; case 'markt': marktScene(u); break;
-    default: ctx.fillStyle = CI.bg; ctx.fillRect(0, 0, W, H); motif(); drawLogo(); endSeal(); endCard(); year2027(); rain(); } };
+    default: ctx.fillStyle = CI.bg; ctx.fillRect(0, 0, W, H); motif(); drawLogo(); endSeal(); endCard(); ctaEnd(); rain(); } };
   draw(); ctx.restore();
   if (SHK > 0.3) { // Bild mit Versatz neu zeichnen (rein zeitabhängig)
     const f = Math.floor(t * 60), dx = (hash(f) - 0.5) * SHK * U, dy = (hash(f + 7) - 0.5) * SHK * U; ctx.save(); ctx.translate(dx, dy); ctx.translate(W / 2, H / 2); ctx.scale(1.02, 1.02); ctx.translate(-W / 2, -H / 2); const keep = SHK; draw(); SHK = keep; ctx.restore(); }

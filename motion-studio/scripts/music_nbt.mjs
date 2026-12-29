@@ -71,6 +71,9 @@ const CHORUS = [[0, 65, 1.5], [1.5, 64, 0.5], [2, 65, 1], [3, 69, 1], [4, 67, 1.
   LAST = [[16, 65, 1.5], [17.5, 62, 0.5], [18, 62, 1], [19, 60, 1]];   // Takt 5 = Schlusszeile, Auflösung auf F einen Schlag nach der Schlusskarte
 const STOP = () => false, FIN = T.drop + 10 * BAR / 2;   // Beat läuft ohne Pause durch; Schlussakkord auf dem Taktanfang nach der Schlusszeile
 
+/* Einstieg: „2026“ schlägt mit Pauke ein, die Uhr tickt, auf dem Glockenschlag rollt die Zahl auf 2027 */
+taiko(T.open, 0.5, 60); for (let i = 0; i < 4; i++) tock(T.open + 0.1 + i * 0.25, i % 2 === 0); riser(T.open + 0.3, T.roll - T.open - 0.3);
+bell(T.roll, 53, 0.9, 2.2); taiko(T.roll, 0.45, 55); crash(T.roll, 0.5); [77, 81, 84, 89].forEach((m, i) => glock(T.roll + 0.05 + i * 0.06, m, 0.35)); tock(T.roll + 0.5, true);
 /* Intro: vier Mitternachtsglocken auf THE / NEXT / BIG / THING, die letzte tief mit Pauke und Becken */
 T.intro.forEach((ti, i) => { bell(ti, [72, 69, 65, 53][i], i === 3 ? 0.8 : 0.55); taiko(ti, 0.3 + i * 0.05, 58); if (i === 3) { boom(ti, 0.3); crash(ti, 0.5); pad(ti, CH.F, 1.4, 0.8); } });
 /* „kommt 2027.“: Uhr tickt, Spieluhr deutet die Melodie an */
