@@ -8,14 +8,14 @@ export const T = {
   open: 0, roll: 1.0,   // Einstieg: „2026“ steht, auf dem Glockenschlag rollt die 6 auf eine goldene 7
   intro: [2.0, 2.5, 3.0, 3.5], kommt: 4.0, topics: 5.5, step: 0.5, flash: 13.5, fstep: 0.125,   // flash: nur noch Taktmarke für die Musik; die 18 Themen laufen bis T.ask
   ask: 14.5, wstep: 0.2, silence: 16.0,
-  drop: 16.5, roles: 16.5, rstep: 0.5, mitten: 20.5, messen: 20.75, mstep: 0.25, mhl: 22.0, jahre: 22.5, flip: 23.5, seal: 24.0, markt: 24.5, end: 26.0, out: DUR,
+  drop: 16.5, roles: 16.5, rstep: 0.5, mitten: 20.5, messen: 20.75, mstep: 0.125, mhl: 21.5, jahre: 22.5, flip: 23.5, seal: 24.0, markt: 24.5, end: 26.0, out: DUR,
 };
 export const TXT = {
   intro: ['THE', 'NEXT', 'BIG', 'THING'], kommt: 'kommt 2027.',
   topics: ['Heizungstechnik', 'Wärmepumpen', 'Fernwärme', 'Kommunale Wärmeplanung', 'Lüftungstechnik', 'Klimatechnik', 'Gewerbliche Kältetechnik', 'Industrielle Kältetechnik', 'Natürliche Kältemittel',
     'Precision Cooling für Rechenzentren', 'Gebäudeautomation', 'Sanitärtechnik', 'Rohrsysteme', 'Trinkwasserhygiene', 'Pumpentechnik', 'Armaturen', 'Tiefbau', 'Brandschutz'],
   ask: [['2027', 'wird', 'groß.'], ['Für', 'die', 'ganze', 'Branche.']],
-  mitten: 'Wir sind mittendrin.', messenEyebrow: 'MESSEN 2027',
+  mitten: 'Wir sind mittendrin.', ishBadge: 'WELTLEITMESSE', messenEyebrow: 'MESSEN 2027',
   seal: { n: '35', w: 'JAHRE', ring: 'VOSS & PARTNER · SEIT 1992 · ' },
   markt: { eyebrow: 'IHR MARKTBEGLEITER', head: 'Die Personalberatung der Branche.' },
   jahre: { eyebrow: '1992 – 2027', line: 'Jahre am Markt.' },
@@ -41,5 +41,6 @@ export const POS = [
 ];
 export const WALL = { eyebrow: 'POSITIONEN, DIE WIR BESETZEN', head: 'Und überall braucht es die passenden Köpfe.', note: 'Beispielhafte Positionen – unsere Mandate bleiben vertraulich.' };
 // Messen 2027 laut voss-partner.de/#messen: [Datum, Messe, Ort, Highlight]; eltefa und ISH stechen als goldene Kacheln heraus
-export const MESSEN = [['11.–15.01.', 'BAU', 'München'], ['04.–05.02.', 'Oldenburger Rohrleitungsforum', 'Oldenburg'], ['16.–18.02.', 'Elektrotechnik', 'Dortmund'],
-  ['02.–04.03.', 'eltefa', 'Stuttgart', 1], ['15.–19.03.', 'ISH', 'Frankfurt', 1], ['14.–15.04.', 'Tausendwasser', 'Berlin']];
+// 4. Wert: 1 = Highlight (gold), 2 = Top-Highlight (ISH: wird groß herausgestellt, Rest tritt zurück)
+export const MESSEN = [['11.–15.01.', 'BAU', 'München'], ['04.–05.02.', 'Oldenburger Rohrleitungsforum', 'Oldenburg', 1], ['16.–18.02.', 'Elektrotechnik', 'Dortmund', 1],
+  ['02.–04.03.', 'eltefa', 'Stuttgart', 1], ['15.–19.03.', 'ISH', 'Frankfurt', 2], ['14.–15.04.', 'Tausendwasser', 'Berlin']];

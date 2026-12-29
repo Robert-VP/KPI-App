@@ -104,7 +104,7 @@ DC.forEach(([t0, ch], k) => { const t1 = k + 1 < DC.length ? DC[k + 1][0] : FIN;
 for (let tb = T.drop; tb < FIN - 1e-6; tb += beat) { if (STOP(tb)) continue; const k = Math.round((tb - T.drop) / beat); kickB(tb, 1); if (k % 2) { clap(tb, 1); snare(tb, 0.6); } hat(tb + beat / 2, 0.55); for (let q = 0; q < 4; q++) shaker(tb + q * step, q % 2 ? 0.6 : 1);
   if (k % 8 === 0 && k) crash(tb, 0.45); }
 /* Messen und Zähler: nur Holz-Ticks und Glockenspiel, dieselbe Klangfarbe wie die Melodie */
-TL.MESSEN.forEach((m, k) => { const tk = T.messen + k * T.mstep; tock(tk, k % 2 === 0); if (m[3]) [77, 81].forEach((n) => glock(tk, n, 0.4)); }); [77, 81, 84].forEach((n) => glock(T.mhl, n, 0.3));
+TL.MESSEN.forEach((m, k) => { const tk = T.messen + k * T.mstep; tock(tk, k % 2 === 0); if (m[3]) [77, 81].forEach((n) => glock(tk, n, 0.4)); }); [77, 81, 84, 89].forEach((n, i) => glock(T.mhl + i * 0.04, n, 0.4)); crash(T.mhl, 0.45);   // ISH
 for (let k = 1; k <= 34; k++) { const tt = T.jahre + 0.05 + 0.55 * (1 - Math.cbrt(1 - k / 34)); if (k % 2 === 0 || k > 28) tock(tt, k > 30); }
 crash(T.flip, 0.8); [74, 77, 82, 86].forEach((m, i) => glock(T.flip + i * 0.04, m, 0.45)); 
 /* Schluss: „… auld lang syne“ löst auf F-Dur auf, im selben Klang ausklingend */
