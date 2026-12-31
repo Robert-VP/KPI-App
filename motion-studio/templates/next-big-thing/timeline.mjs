@@ -1,14 +1,14 @@
-// „The Next Big Thing“: Neujahrs-Trailer in der VP-CI, 120 BPM (1 Schlag = 0,5 s), 29,5 s, 9:16 und 4:5.
-// Einstieg 2026 → 2027 auf dem Glockenschlag → Intro (THE / NEXT / BIG / THING) → 18 Themen im Halbsekundentakt → „2027 wird groß. Für die ganze Branche.“ → Stille
+// „The Next Big Thing“: Neujahrs-Trailer in der VP-CI, 120 BPM (1 Schlag = 0,5 s), 41,5 s, 9:16 und 4:5.
+// Einstieg 2026 → 2027 auf dem Glockenschlag → Intro (THE / NEXT / BIG / THING) → 18 Themen im Sekundentakt → „2027 wird groß. Für die ganze Branche.“ → Stille
 // → Drop: Kachelwand „Und überall braucht es die passenden Köpfe.“ → „Wir sind mittendrin.“: Messen 2027, dann Zähler 34 → 35 Jahre
 // am Markt mit Jubiläums-Siegel → Logo „Die Personalberatung der Branche.“ (Siegel bleibt)
 // → „Guten Rutsch!“ mit Siegel neben dem Logo, „Ihr Next Big Thing? Sprechen Sie uns an.“ und Fußband.
-export const BPM = 120, DUR = 29.5;
+export const BPM = 120, DUR = 41.5;
 export const T = {
   open: 0, roll: 1.0,   // Einstieg: „2026“ steht, auf dem Glockenschlag rollt die 6 auf eine goldene 7
-  intro: [2.0, 2.5, 3.0, 3.5], kommt: 4.0, topics: 5.5, step: 0.5, flash: 13.5, fstep: 0.125,   // flash: nur noch Taktmarke für die Musik; die 18 Themen laufen bis T.ask
-  ask: 14.5, wstep: 0.2, silence: 16.0,
-  drop: 16.5, roles: 16.5, rstep: 0.5, mitten: 20.5, messen: 20.75, mstep: 0.125, mhl: 21.5, jahre: 22.5, flip: 23.5, seal: 24.0, markt: 24.5, end: 26.0, out: DUR,
+  intro: [2.0, 2.5, 3.0, 3.5], kommt: 4.0, topics: 5.5, step: 1.0,   // 18 Themen à 1 s (lesbar), Strophe beginnt nach einem Takt Groove
+  ask: 23.5, wstep: 0.25, silence: 26.0,
+  drop: 26.5, roles: 26.5, rstep: 0.5, mitten: 30.5, messen: 30.75, mstep: 0.25, mhl: 32.5, jahre: 34.0, flip: 35.0, seal: 35.5, markt: 36.0, end: 38.0, out: DUR,
 };
 export const TXT = {
   intro: ['THE', 'NEXT', 'BIG', 'THING'], kommt: 'kommt 2027.',
